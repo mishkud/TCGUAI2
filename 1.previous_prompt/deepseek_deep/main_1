@@ -1,0 +1,129 @@
+terraform {
+required_providers {
+yandex = {
+source = "yandex-cloud/yandex"
+}
+}
+required_version = ">= 0.13"
+}
+provider "yandex" {
+zone = "<зона_доступности_по_умолчанию>"
+}
+# main.tf
+
+# Переменные
+variable "ssh_key_path" {
+  type        = string
+  default     = ".ssh/id_rsa"
+  description = "Путь к публичному SSH-ключу"
+}
+
+variable "zone" {
+  type        = string
+  default     = "ru-central1-a"
+  description = "Зона доступности"
+}
+
+# Локальные значения
+locals {
+  image_id    = "fd827b91d99psvq5fjit" # Ubuntu 22.04 LTS
+  username    = "ubuntu"
+}
+
+# Сеть
+resource "yandex_vpc_network" "main" {
+  name = "network-main"
+}
+
+resource "yandex_vpc_subnet" "main" {
+  name           = "subnet-main"
+  zone           = var.zone
+  network_id     = yandex_vpc_network.main.id
+  v4_cidr_blocks = ["192.168.10.0/24"]
+}
+
+# Группы безопасности
+resource "yandex_vpc_security_group" "main" {
+  name        = "sg-main"
+  network_id  = yandex_vpc_network.main.id
+
+  ingress {
+    protocol       = "TCP"
+    port           = 22
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    protocol       = "ANY"
+    from_port      = 0
+    to_port        = 65535
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# ВМ: CRM-сервер
+resource "yandex_compute_instance" "crm" {
+  name        = "crm-server"
+  platform_id = "standard-v3"
+  zone        = var.zone
+
+  resources {
+    cores  = 2
+    memory = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = local.image_id
+      size     = 20
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.main.id
+    nat                = true
+    security_group_ids = [yandex_vpc_security_group.main.id]
+  }
+
+  metadata = {
+    ssh-keys = "${local.username}:${file(var.ssh_key_path)}"
+  }
+}
+
+# ВМ: Интернет-магазин
+resource "yandex_compute_instance" "shop" {
+  name        = "internet-shop"
+  platform_id = "standard-v3"
+  zone        = var.zone
+
+  resources {
+    cores  = 2
+    memory = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = local.image_id
+      size     = 20
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.main.id
+    nat                = true
+    security_group_ids = [yandex_vpc_security_group.main.id]
+  }
+
+  metadata = {
+    ssh-keys = "${local.username}:${file(var.ssh_key_path)}"
+  }
+}
+
+# Выводы
+output "crm_public_ip" {
+  value = yandex_compute_instance.crm.network_interface[0].nat_ip_address
+}
+
+output "shop_public_ip" {
+  value = yandex_compute_instance.shop.network_interface[0].nat_ip_address
+}

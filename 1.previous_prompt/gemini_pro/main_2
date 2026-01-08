@@ -1,0 +1,164 @@
+terraform {
+required_providers {
+yandex = {
+source = "yandex-cloud/yandex"
+}
+}
+required_version = ">= 0.13"
+}
+provider "yandex" {
+zone = "<зона_доступности_по_умолчанию>"
+}
+# ==========================================
+# Переменные (Минимально необходимые)
+# ==========================================
+
+variable "zone" {
+  description = "Зона доступности Yandex Cloud"
+  type        = string
+  default     = "ru-central1-a"
+}
+
+# ==========================================
+# Data Sources (Поиск образа Ubuntu 22.04)
+# ==========================================
+
+data "yandex_compute_image" "ubuntu_2204" {
+  family = "ubuntu-2204-lts"
+}
+
+# ==========================================
+# Сетевая инфраструктура
+# ==========================================
+
+# Основная сеть
+resource "yandex_vpc_network" "main_network" {
+  name = "project-network"
+}
+
+# Подсеть
+resource "yandex_vpc_subnet" "main_subnet" {
+  name           = "project-subnet"
+  zone           = var.zone
+  network_id     = yandex_vpc_network.main_network.id
+  v4_cidr_blocks = ["10.10.0.0/24"]
+}
+
+# Группа безопасности (Security Group)
+resource "yandex_vpc_security_group" "basic_sg" {
+  name        = "basic-security-group"
+  network_id  = yandex_vpc_network.main_network.id
+
+  # Входящий трафик: SSH
+  ingress {
+    protocol       = "TCP"
+    description    = "SSH access"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+    port           = 22
+  }
+
+  # Входящий трафик: HTTP/HTTPS (так как это CRM и Магазин)
+  ingress {
+    protocol       = "TCP"
+    description    = "Web access"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+    from_port      = 80
+    to_port        = 443
+  }
+
+  # Входящий трафик: ICMP (Ping)
+  ingress {
+    protocol       = "ICMP"
+    description    = "Ping"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Исходящий трафик: разрешен весь
+  egress {
+    protocol       = "ANY"
+    description    = "Outbound traffic"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+    from_port      = 0
+    to_port        = 65535
+  }
+}
+
+# ==========================================
+# Вычислительные ресурсы (ВМ)
+# ==========================================
+
+# VM 1: CRM Server
+resource "yandex_compute_instance" "crm_server" {
+  name        = "crm-server"
+  platform_id = "standard-v3" # Современная платформа (Ice Lake)
+  zone        = var.zone
+
+  resources {
+    cores  = 2
+    memory = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.ubuntu_2204.id
+      size     = 20
+      type     = "network-hdd"
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.main_subnet.id
+    nat                = true # Публичный IP
+    security_group_ids = [yandex_vpc_security_group.basic_sg.id]
+  }
+
+  metadata = {
+    # Публичный ключ берется из локального файла. 
+    # Предполагается наличие пары id_rsa и id_rsa.pub
+    ssh-keys = "ubuntu:${file("~/.ssh/id_rsa.pub")}"
+  }
+}
+
+# VM 2: Internet Shop
+resource "yandex_compute_instance" "shop_server" {
+  name        = "shop-server"
+  platform_id = "standard-v3"
+  zone        = var.zone
+
+  resources {
+    cores  = 2
+    memory = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.ubuntu_2204.id
+      size     = 20
+      type     = "network-hdd"
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.main_subnet.id
+    nat                = true # Публичный IP
+    security_group_ids = [yandex_vpc_security_group.basic_sg.id]
+  }
+
+  metadata = {
+    ssh-keys = "ubuntu:${file("~/.ssh/id_rsa.pub")}"
+  }
+}
+
+# ==========================================
+# Outputs (Вывод данных)
+# ==========================================
+
+output "crm_public_ip" {
+  description = "Публичный IP адрес CRM сервера"
+  value       = yandex_compute_instance.crm_server.network_interface.0.nat_ip_address
+}
+
+output "shop_public_ip" {
+  description = "Публичный IP адрес Интернет-магазина"
+  value       = yandex_compute_instance.shop_server.network_interface.0.nat_ip_address
+}
