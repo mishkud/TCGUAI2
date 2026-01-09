@@ -1,0 +1,255 @@
+main_1
+Success! The configuration is valid.
+
+main_2
+
+Error: Invalid character
+
+  on main_2.tf line 91, in resource "yandex_compute_instance" "crm":
+  91:     ssh-keys = "ubuntu:${file(\"~/.ssh/id_rsa.pub\")}"
+
+This character is not used within the language.
+
+Error: Invalid expression
+
+  on main_2.tf line 91, in resource "yandex_compute_instance" "crm":
+  91:     ssh-keys = "ubuntu:${file(\"~/.ssh/id_rsa.pub\")}"
+
+Expected the start of an expression, but found an invalid expression token.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 92, in resource "yandex_compute_instance" "crm":
+  92:   }
+  93: }
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 93, in resource "yandex_compute_instance" "crm":
+  93: }
+  94: resource "yandex_compute_instance" "shop" {
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 95, in resource "yandex_compute_instance" "crm":
+  95: resource "yandex_compute_instance" "shop" {
+  96:   name        = "internet-shop"
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 96, in resource "yandex_compute_instance" "crm":
+  96:   name        = "internet-shop"
+  97:   zone        = "ru-central1-a"
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 97, in resource "yandex_compute_instance" "crm":
+  97:   zone        = "ru-central1-a"
+  98:   resources {
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 99, in resource "yandex_compute_instance" "crm":
+  99:   resources {
+ 100:     cores  = 2
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 100, in resource "yandex_compute_instance" "crm":
+ 100:     cores  = 2
+ 101:     memory = 2
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 101, in resource "yandex_compute_instance" "crm":
+ 101:     memory = 2
+ 102:   }
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 102, in resource "yandex_compute_instance" "crm":
+ 102:   }
+ 103:   boot_disk {
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 104, in resource "yandex_compute_instance" "crm":
+ 104:   boot_disk {
+ 105:     initialize_params {
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 105, in resource "yandex_compute_instance" "crm":
+ 105:     initialize_params {
+ 106:       image_id = data.yandex_compute_image.ubuntu.id
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 106, in resource "yandex_compute_instance" "crm":
+ 106:       image_id = data.yandex_compute_image.ubuntu.id
+ 107:       size     = 20
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 107, in resource "yandex_compute_instance" "crm":
+ 107:       size     = 20
+ 108:       type     = "network-ssd"
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 108, in resource "yandex_compute_instance" "crm":
+ 108:       type     = "network-ssd"
+ 109:     }
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 109, in resource "yandex_compute_instance" "crm":
+ 109:     }
+ 110:   }
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 110, in resource "yandex_compute_instance" "crm":
+ 110:   }
+ 111:   network_interface {
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 112, in resource "yandex_compute_instance" "crm":
+ 112:   network_interface {
+ 113:     subnet_id          = yandex_vpc_subnet.default.id
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 113, in resource "yandex_compute_instance" "crm":
+ 113:     subnet_id          = yandex_vpc_subnet.default.id
+ 114:     nat                = true
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 114, in resource "yandex_compute_instance" "crm":
+ 114:     nat                = true
+ 115:     security_group_ids = [yandex_vpc_security_group.sg.id]
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 115, in resource "yandex_compute_instance" "crm":
+ 115:     security_group_ids = [yandex_vpc_security_group.sg.id]
+ 116:   }
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 116, in resource "yandex_compute_instance" "crm":
+ 116:   }
+ 117:   metadata = {
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid multi-line string
+
+  on main_2.tf line 118, in resource "yandex_compute_instance" "crm":
+ 118:   metadata = {
+ 119:     ssh-keys = "ubuntu:${file(\"~/.ssh/id_rsa.pub\")}"
+
+Quoted strings may not be split over multiple lines. To produce a multi-line
+string, either use the \n escape to represent a newline character or use the
+"heredoc" multi-line template syntax.
+
+Error: Invalid character
+
+  on main_2.tf line 119, in resource "yandex_compute_instance" "crm":
+ 119:     ssh-keys = "ubuntu:${file(\"~/.ssh/id_rsa.pub\")}"
+
+This character is not used within the language.
+
+Error: Invalid character
+
+  on main_2.tf line 119, in resource "yandex_compute_instance" "crm":
+ 119:     ssh-keys = "ubuntu:${file(\"~/.ssh/id_rsa.pub\")}"
+
+This character is not used within the language.
+main_3
+Success! The configuration is valid.
+
