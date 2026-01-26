@@ -1,0 +1,137 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Source: Get Ubuntu 22.04 LTS Image ID
+data "twc_image" "ubuntu_2204" {
+  name = "Ubuntu 22.04 LTS"
+}
+
+# Data Source: Read SSH Public Key
+data "local_file" "ssh_public_key" {
+  filename = "~/.ssh/id_rsa.pub"
+}
+
+# Resource: Virtual Private Cloud Network
+resource "twc_vpc_network" "main_network" {
+  name = "main-iac-network"
+}
+
+# Resource: Virtual Private Cloud Subnet
+resource "twc_vpc_subnet" "main_subnet" {
+  network_id = twc_vpc_network.main_network.id
+  name       = "main-iac-subnet"
+  cidr       = "10.0.0.0/24"
+}
+
+# Resource: Security Group
+resource "twc_security_group" "main_sg" {
+  name        = "main-iac-sg"
+  description = "Security group for CRM and Shop servers"
+}
+
+# Resource: Security Group Rule - Allow SSH Ingress
+resource "twc_security_group_rule" "allow_ssh" {
+  security_group_id = twc_security_group.main_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  source_ipv4       = "0.0.0.0/0"
+}
+
+# Resource: Security Group Rule - Allow HTTP Ingress
+resource "twc_security_group_rule" "allow_http" {
+  security_group_id = twc_security_group.main_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  source_ipv4       = "0.0.0.0/0"
+}
+
+# Resource: Security Group Rule - Allow HTTPS Ingress
+resource "twc_security_group_rule" "allow_https" {
+  security_group_id = twc_security_group.main_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  source_ipv4       = "0.0.0.0/0"
+}
+
+# Resource: Security Group Rule - Allow All Egress
+resource "twc_security_group_rule" "allow_all_egress" {
+  security_group_id = twc_security_group.main_sg.id
+  direction         = "egress"
+  protocol          = "all"
+  destination_ipv4  = "0.0.0.0/0"
+}
+
+# Resource: Upload SSH Public Key
+resource "twc_ssh_key" "my_ssh_key" {
+  name       = "iac-ssh-key"
+  public_key = data.local_file.ssh_public_key.content
+}
+
+# Resource: CRM-server Virtual Machine
+resource "twc_instance" "crm_server" {
+  name        = "crm-server"
+  description = "CRM application server"
+  image_id    = data.twc_image.ubuntu_2204.id
+  cpu         = 2
+  ram         = 2048 # MB
+  disk        = 20   # GB
+
+  public_ip = true
+
+  network_interface {
+    network_id = twc_vpc_network.main_network.id
+    subnet_id  = twc_vpc_subnet.main_subnet.id
+  }
+
+  ssh_key_ids = [twc_ssh_key.my_ssh_key.id]
+
+  security_group_ids = [twc_security_group.main_sg.id]
+}
+
+# Resource: Internet-shop Virtual Machine
+resource "twc_instance" "internet_shop" {
+  name        = "internet-shop"
+  description = "E-commerce store server"
+  image_id    = data.twc_image.ubuntu_2204.id
+  cpu         = 2
+  ram         = 2048 # MB
+  disk        = 20   # GB
+
+  public_ip = true
+
+  network_interface {
+    network_id = twc_vpc_network.main_network.id
+    subnet_id  = twc_vpc_subnet.main_subnet.id
+  }
+
+  ssh_key_ids = [twc_ssh_key.my_ssh_key.id]
+
+  security_group_ids = [twc_security_group.main_sg.id]
+}
+
+# Output: Public IP of CRM-server
+output "crm_server_public_ip" {
+  description = "The public IP address of the CRM-server"
+  value       = twc_instance.crm_server.public_ip_address
+}
+
+# Output: Public IP of Internet-shop
+output "internet_shop_public_ip" {
+  description = "The public IP address of the Internet-shop server"
+  value       = twc_instance.internet_shop.public_ip_address
+}

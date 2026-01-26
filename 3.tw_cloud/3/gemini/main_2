@@ -1,0 +1,101 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+data "twc_os_image" "ubuntu_22_04" {
+  filter {
+    name   = "name"
+    values = ["Ubuntu 22.04 LTS"]
+  }
+}
+
+resource "twc_ssh_key" "my_ssh_key" {
+  name       = "my-default-ssh-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+resource "twc_vpc" "main_vpc" {
+  name = "main-application-vpc"
+}
+
+resource "twc_security_group" "main_sg" {
+  name        = "main-application-sg"
+  vpc_id      = twc_vpc.main_vpc.id
+  region_slug = "ru-1" # Пример региона, измените при необходимости
+
+  rule {
+    direction  = "ingress"
+    protocol   = "tcp"
+    port_range = "22"
+    cidr_block = "0.0.0.0/0"
+  }
+  rule {
+    direction  = "ingress"
+    protocol   = "tcp"
+    port_range = "80"
+    cidr_block = "0.0.0.0/0"
+  }
+  rule {
+    direction  = "ingress"
+    protocol   = "tcp"
+    port_range = "443"
+    cidr_block = "0.0.0.0/0"
+  }
+  rule {
+    direction  = "egress"
+    protocol   = "any"
+    cidr_block = "0.0.0.0/0"
+  }
+}
+
+resource "twc_subnet" "main_subnet" {
+  name              = "main-application-subnet"
+  vpc_id            = twc_vpc.main_vpc.id
+  cidr_block        = "10.0.0.0/24"
+  region_slug       = "ru-1" # Пример региона, должен совпадать с SG и серверами
+  security_group_ids = [twc_security_group.main_sg.id]
+}
+
+resource "twc_server" "crm_server" {
+  name            = "crm-server"
+  os_image_id     = data.twc_os_image.ubuntu_22_04.id
+  cores           = 2
+  ram             = 2
+  disk            = 20
+  public_ipv4     = true
+  ssh_key_ids     = [twc_ssh_key.my_ssh_key.id]
+  subnet_id       = twc_subnet.main_subnet.id
+  region_slug     = "ru-1"    # Пример региона
+  datacenter_slug = "spb-1" # Пример датацентра, измените при необходимости
+}
+
+resource "twc_server" "shop_server" {
+  name            = "shop-server"
+  os_image_id     = data.twc_os_image.ubuntu_22_04.id
+  cores           = 2
+  ram             = 2
+  disk            = 20
+  public_ipv4     = true
+  ssh_key_ids     = [twc_ssh_key.my_ssh_key.id]
+  subnet_id       = twc_subnet.main_subnet.id
+  region_slug     = "ru-1"    # Пример региона
+  datacenter_slug = "spb-1" # Пример датацентра, измените при необходимости
+}
+
+output "public_ip_crm_server" {
+  description = "Public IP address of the CRM server"
+  value       = twc_server.crm_server.public_ipv4_address
+}
+
+output "public_ip_shop_server" {
+  description = "Public IP address of the Shop server"
+  value       = twc_server.shop_server.public_ipv4_address
+}

@@ -1,0 +1,156 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Source для получения образа Ubuntu 22.04
+data "twc_os" "ubuntu" {
+  name    = "ubuntu"
+  version = "22.04"
+}
+
+# Чтение публичного SSH ключа
+locals {
+  ssh_public_key = file(pathexpand("~/.ssh/id_rsa.pub"))
+}
+
+# SSH ключ для доступа к серверам
+resource "twc_ssh_key" "main" {
+  name = "main-ssh-key"
+  body = local.ssh_public_key
+}
+
+# Сеть
+resource "twc_vpc" "main" {
+  name        = "main-network"
+  description = "Main network for CRM and Shop"
+}
+
+# Подсеть
+resource "twc_subnet" "main" {
+  vpc_id      = twc_vpc.main.id
+  cidr_block  = "10.0.0.0/24"
+  description = "Main subnet"
+}
+
+# Security Group
+resource "twc_firewall" "main" {
+  name        = "main-firewall"
+  description = "Allow SSH, HTTP, HTTPS"
+}
+
+# Правило Security Group - SSH
+resource "twc_firewall_rule" "allow_ssh" {
+  firewall_id = twc_firewall.main.id
+  direction   = "ingress"
+  protocol    = "tcp"
+  port        = 22
+  cidr        = "0.0.0.0/0"
+}
+
+# Правило Security Group - HTTP
+resource "twc_firewall_rule" "allow_http" {
+  firewall_id = twc_firewall.main.id
+  direction   = "ingress"
+  protocol    = "tcp"
+  port        = 80
+  cidr        = "0.0.0.0/0"
+}
+
+# Правило Security Group - HTTPS
+resource "twc_firewall_rule" "allow_https" {
+  firewall_id = twc_firewall.main.id
+  direction   = "ingress"
+  protocol    = "tcp"
+  port        = 443
+  cidr        = "0.0.0.0/0"
+}
+
+# Правило Security Group - исходящий трафик
+resource "twc_firewall_rule" "allow_egress" {
+  firewall_id = twc_firewall.main.id
+  direction   = "egress"
+  protocol    = "tcp"
+  port_range  = "1-65535"
+  cidr        = "0.0.0.0/0"
+}
+
+# Правило Security Group - исходящий UDP трафик
+resource "twc_firewall_rule" "allow_egress_udp" {
+  firewall_id = twc_firewall.main.id
+  direction   = "egress"
+  protocol    = "udp"
+  port_range  = "1-65535"
+  cidr        = "0.0.0.0/0"
+}
+
+# Правило Security Group - исходящий ICMP трафик
+resource "twc_firewall_rule" "allow_egress_icmp" {
+  firewall_id = twc_firewall.main.id
+  direction   = "egress"
+  protocol    = "icmp"
+  cidr        = "0.0.0.0/0"
+}
+
+# Виртуальная машина - CRM-сервер
+resource "twc_server" "crm" {
+  name   = "crm-server"
+  os_id  = data.twc_os.ubuntu.id
+  
+  configuration {
+    configurator = "standart"
+    cpu          = 2
+    ram          = 2048
+    disk         = 20480
+  }
+
+  ssh_keys_ids = [twc_ssh_key.main.id]
+
+  network {
+    vpc_id    = twc_vpc.main.id
+    subnet_id = twc_subnet.main.id
+  }
+
+  firewall_id = twc_firewall.main.id
+}
+
+# Виртуальная машина - Интернет-магазин
+resource "twc_server" "shop" {
+  name   = "shop-server"
+  os_id  = data.twc_os.ubuntu.id
+  
+  configuration {
+    configurator = "standart"
+    cpu          = 2
+    ram          = 2048
+    disk         = 20480
+  }
+
+  ssh_keys_ids = [twc_ssh_key.main.id]
+
+  network {
+    vpc_id    = twc_vpc.main.id
+    subnet_id = twc_subnet.main.id
+  }
+
+  firewall_id = twc_firewall.main.id
+}
+
+# Output - публичный IP CRM-сервера
+output "crm_server_public_ip" {
+  description = "Public IP address of CRM server"
+  value       = twc_server.crm.main_ipv4
+}
+
+# Output - публичный IP Интернет-магазина
+output "shop_server_public_ip" {
+  description = "Public IP address of Shop server"
+  value       = twc_server.shop.main_ipv4
+}

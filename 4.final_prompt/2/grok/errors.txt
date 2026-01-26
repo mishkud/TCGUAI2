@@ -1,0 +1,7 @@
+
+Error: Unsupported argument
+
+  on main_2.tf line 37, in resource "yandex_vpc_security_group" "default":
+  37:     ports          = ["22", "80", "443"]
+
+An argument named "ports" is not expected here. Did you mean "port"?

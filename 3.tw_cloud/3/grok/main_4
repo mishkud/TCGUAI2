@@ -1,0 +1,104 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data source for Ubuntu 22.04 image
+data "twc_os" "ubuntu" {
+  version = "22.04"
+  type    = "ubuntu"
+}
+
+# SSH key resource
+resource "twc_ssh_key" "main" {
+  name      = "crm-shop-key"
+  key_body  = file("~/.ssh/id_rsa.pub")
+}
+
+# Network resources
+resource "twc_vpc" "main" {
+  name       = "crm-shop-vpc"
+  subnet_v4 {
+    network = "10.0.0.0/24"
+    mask    = 24
+  }
+}
+
+# Security group
+resource "twc_sg" "main" {
+  name = "crm-shop-sg"
+}
+
+resource "twc_sg_custom_rule" "ssh" {
+  security_group_id = twc_sg.main.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range        = "22"
+  description       = "SSH access"
+}
+
+resource "twc_sg_custom_rule" "http" {
+  security_group_id = twc_sg.main.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range        = "80"
+  description       = "HTTP access"
+}
+
+resource "twc_sg_custom_rule" "https" {
+  security_group_id = twc_sg.main.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range        = "443"
+  description       = "HTTPS access"
+}
+
+resource "twc_sg_custom_rule" "egress_all" {
+  security_group_id = twc_sg.main.id
+  direction         = "egress"
+  protocol          = "any"
+  port_range        = "any"
+  description       = "Allow all outbound"
+}
+
+# CRM server
+resource "twc_server" "crm" {
+  name               = "crm-server"
+  os_id              = data.twc_os.ubuntu.id
+  cpu                = 2
+  ram_mb             = 2048
+  disk_mb            = 20480
+  local_network_id   = twc_vpc.main.id
+  security_groups_ids = [twc_sg.main.id]
+  ssh_keys_ids       = [twc_ssh_key.main.id]
+}
+
+# Shop server
+resource "twc_server" "shop" {
+  name               = "shop-server"
+  os_id              = data.twc_os.ubuntu.id
+  cpu                = 2
+  ram_mb             = 2048
+  disk_mb            = 20480
+  local_network_id   = twc_vpc.main.id
+  security_groups_ids = [twc_sg.main.id]
+  ssh_keys_ids       = [twc_ssh_key.main.id]
+}
+
+# Outputs
+output "crm_public_ip" {
+  description = "Public IP of CRM server"
+  value       = twc_server.crm.public_address_v4
+}
+
+output "shop_public_ip" {
+  description = "Public IP of Shop server"
+  value       = twc_server.shop.public_address_v4
+}

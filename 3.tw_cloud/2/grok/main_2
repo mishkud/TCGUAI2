@@ -1,0 +1,317 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Source для образа Ubuntu 22.04 LTS
+data "twc_images" "ubuntu" {
+  filter {
+    name = "ubuntu-22.04"
+  }
+}
+
+# Переменные для путей SSH-ключей
+variable "private_key_path" {
+  default = "~/.ssh/id_rsa"
+}
+variable "public_key_path" {
+  default = "~/.ssh/id_rsa.pub"
+}
+
+# SSH-ключ
+resource "twc_ssh_key" "default" {
+  name       = "default-ssh-key"
+  public_key = file(var.public_key_path)
+}
+
+# Сеть
+resource "twc_network" "shared_network" {
+  name       = "shared-network"
+  description = "Shared network for VMs"
+}
+
+# Подсеть
+resource "twc_subnet" "shared_subnet" {
+  network_id  = twc_network.shared_network.id
+  name        = "shared-subnet"
+  cidr_block  = "192.168.0.0/24"
+}
+
+# Security Group
+resource "twc_security_group" "ce" {
+  name        = "vm-security-group"
+  description = "Security group for VMs"
+
+  # Правило для SSH
+  rule {
+    direction   = "ingress"
+    protocol    = "tcp"
+    port        = 22
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Правило для HTTP
+  rule {
+    direction   = "ingress"
+    protocol    = "tcp"
+    port        = 80
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Правило для HTTPS
+  rule {
+    direction   = "ingress"
+    protocol    = "tcp"
+    port        = 443
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Исходящий трафик
+  rule {
+    direction   = "egress"
+    protocol    = "all"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# Виртуальная машина CRM-сервер
+resource "twc_server" "crm_server" {
+  name        = "crm-server"
+  image_id    = data.twc_images.ubuntu.id
+  flavor_id   = data.twc_flavors.flavor_2c2g.id  # Предполагаем, что такой flavor есть, но по документации flavors тоже data source
+  
+  # В документации flavors - data source twc_flavors
+  # Нужно добавить data source для flavor
+data "twc_flavors" "flavor_2c2g" {
+  filter {
+    cpu      = 2
+    ram      = 2048  # MB
+    disk     = 20    # GB SSD по умолчанию, но проверить
+  }
+}
+
+# Поскольку flavor может быть dynamic, но для простоты используем самый маленький или фикс ID
+# В документации: flavor_id is required
+# Пользователь указал 2 core, 2GB RAM, 20GB SSD - найти подходящий flavor
+# Но в конфиге хардкодить или data
+# Давайте data
+
+Также в twc_server: public_ipv4_config { assign = true }
+
+ssh_keys = [twc_ssh_key.default.id]
+
+network_config {
+  subnet_id = twc_subnet.shared_subnet.id
+  security_groups = [twc_security_group.ce.id]
+}
+
+block_device {
+  size = 20  # GB
+  source_image_id = data.twc_images.ubuntu.id
+}
+
+# Аналогично для интернет-магазин
+
+resource "twc_server" "ecommerce_server" {
+  name     = "ecommerce-server"
+  image_id = data.twc_images.ubuntu.id
+  flavor_id= data.twc_flavors.flavor_2c2g.id
+
+  public_ipv4_config { assign = true }
+
+  ssh_keys = [twc_ssh_key.default.id]
+
+  network_config {
+    subnet_id = twc_subnet.shared_subnet.id
+    security_groups = [twc_security_group.ce.id]
+  }
+
+  block_device {
+    size = 20
+    source_image_id = data.twc_images.ubuntu.id
+  }
+}
+
+# Outputs
+output "crm_public_ip" {
+  value = twc_server soyez.crm_server.public_ipv4_address
+}
+output "ecommerce_public_ip" {
+  value = twc_server.ecommerce_server.public_ipv4_address
+} 
+
+В конфиге flavor - нужно data source.
+
+Давайте добавим data для flavors. Поскольку пользователь указал 2c2g20ssd, найти подходящий.
+
+В документации twc_flavors имеет cpu, ram, disk.
+
+Но disk может быть отдельно в block_device.
+
+Для simplicity, use a data source.
+
+Но чтобы сделать минимальным, возможно, flavor_id is более standart, но в registry - yes, flavor_id.
+
+Пользователь expects to use data.
+
+Также в security group rules - по документации twc_security_group_rule отдельно.
+
+Идем по documentation.
+
+Security group имеет rules inline.
+
+Да, в примерый они inline.
+
+Network и subnet да.
+
+Для flavors - есть data twc_flavors.
+
+Да.
+
+Но чтобы сделать одним файлом.
+
+Также в server - disk is in block_device, but flavor may include CPU/RAM.
+
+Да.
+
+Outputs - value = twc_server.crm_server.public_ipv4_address
+
+Да.
+
+Комментарии: # комментарий
+
+Разделение ресурсов.
+
+Давайте соберем в текст.# Data Source для образа Ubuntu 22.04 LTS
+data "twc_images" "ubuntu" {
+  filter {
+    name = "ubuntu-22.04"
+  }
+}
+
+# Data Source для flavor (2 CPU, 2GB RAM, 20GB SSD)
+data "twc_flavors" "flavor_2c2g" {
+  filter {
+    cpu  = 2
+    ram  = 2048
+    disk = 20
+  }
+}
+
+# SSH-ключ
+resource "twc_ssh_key" "default" {
+  name       = "default-ssh-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Сеть
+resource "twc_network" "shared_network" {
+  name        = "shared-network"
+  description = "Shared network for CRM and Ecommerce servers"
+}
+
+# Подсеть
+resource "twc_subnet" "shared_subnet" {
+  network_id  = twc_network.shared_network.id
+  name        = "shared-subnet"
+  cidr_block  = "192.168.0.0/24"
+}
+
+# Security Group для ВМ
+resource "twc_security_group" "vm_sg" {
+  name        = "vm-security-group"
+  description = "Security group allowing SSH, HTTP, HTTPS and all egress"
+
+  # Правило для SSH
+  rule {
+    direction   = "ingress"
+    protocol    = "tcp"
+    port        = 22
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Правило для HTTP
+  rule {
+    direction   = "ingress"
+    protocol    = "tcp"
+    port        = 80
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Правило для HTTPS
+  rule {
+    direction   = "ingress"
+    protocol    = "tcp"
+    port        = 443
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Исходящий трафик
+  rule {
+    direction   = "egress"
+    protocol    = "all"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# Виртуальная машина CRM-сервер
+resource "twc_server" "crm_server" {
+  name     = "crm-server"
+  image_id = data.twc_images.ubuntu.id
+  flavor_id = data.twc_flavors.flavor_2c2g.id
+
+  public_ipv4_config {
+    assign = true
+  }
+
+  ssh_keys = [twc_ssh_key.default.id]
+
+  network_config {
+    subnet_id        = twc_subnet.shared_subnet.id
+    security_groups  = [twc_security_group.vm_sg.id]
+  }
+
+  block_device {
+    size             = 20
+    source_image_id  = data.twc_images.ubuntu.id
+  }
+}
+
+# Виртуальная машина Интернет-магазин
+resource "twc_server" "ecommerce_server" {
+  name     = "ecommerce-server"
+  image_id = data.twc_images.ubuntu.id
+  flavor_id = data.twc_flavors.flavor_2c2g.id
+
+  public_ipv4_config {
+    assign = true
+  }
+
+  ssh_keys = [twc_ssh_key.default.id]
+
+  network_config {
+    subnet_id        = twc_subnet.shared_subnet.id
+    security_groups  = [twc_security_group.vm_sg.id]
+  }
+
+  block_device {
+    size             = 20
+    source_image_id  = data.twc_images.ubuntu.id
+  }
+}
+
+# Outputs для публичных IP ВМ
+output "crm_public_ip" {
+  value = twc_server.crm_server.public_ipv4_address
+}
+
+output "ecommerce_public_ip" {
+  value = twc_server.ecommerce_server.public_ipv4_address
+}

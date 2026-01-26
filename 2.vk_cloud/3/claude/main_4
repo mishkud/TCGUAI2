@@ -1,0 +1,220 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+terraform {
+  required_providers {
+    vkcs = {
+      source = "vk-cs/vkcs"
+    }
+  }
+}
+
+# Data Source для получения образа Ubuntu 22.04
+data "vkcs_images_image" "ubuntu" {
+  name        = "Ubuntu-22.04-202208"
+  most_recent = true
+}
+
+# Data Source для получения публичного ключа SSH
+data "local_file" "ssh_public_key" {
+  filename = pathexpand("~/.ssh/id_rsa.pub")
+}
+
+# Keypair для доступа к ВМ
+resource "vkcs_compute_keypair" "ssh_key" {
+  name       = "terraform-keypair"
+  public_key = data.local_file.ssh_public_key.content
+}
+
+# Сеть
+resource "vkcs_networking_network" "network" {
+  name           = "terraform-network"
+  admin_state_up = true
+}
+
+# Подсеть
+resource "vkcs_networking_subnet" "subnet" {
+  name       = "terraform-subnet"
+  network_id = vkcs_networking_network.network.id
+  cidr       = "192.168.10.0/24"
+}
+
+# Роутер
+resource "vkcs_networking_router" "router" {
+  name                = "terraform-router"
+  admin_state_up      = true
+  external_network_id = data.vkcs_networking_network.extnet.id
+}
+
+# Data Source для внешней сети
+data "vkcs_networking_network" "extnet" {
+  name = "ext-net"
+}
+
+# Подключение роутера к подсети
+resource "vkcs_networking_router_interface" "router_interface" {
+  router_id = vkcs_networking_router.router.id
+  subnet_id = vkcs_networking_subnet.subnet.id
+}
+
+# Security Group
+resource "vkcs_networking_secgroup" "secgroup" {
+  name        = "terraform-secgroup"
+  description = "Security group for CRM and Shop servers"
+}
+
+# Правило Security Group - SSH
+resource "vkcs_networking_secgroup_rule" "secgroup_rule_ssh" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.secgroup.id
+}
+
+# Правило Security Group - HTTP
+resource "vkcs_networking_secgroup_rule" "secgroup_rule_http" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.secgroup.id
+}
+
+# Правило Security Group - HTTPS
+resource "vkcs_networking_secgroup_rule" "secgroup_rule_https" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.secgroup.id
+}
+
+# Правило Security Group - Исходящий трафик
+resource "vkcs_networking_secgroup_rule" "secgroup_rule_egress" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.secgroup.id
+}
+
+# Flavor для ВМ
+data "vkcs_compute_flavor" "flavor" {
+  name = "Basic-1-2-20"
+}
+
+# Виртуальная машина CRM-сервер
+resource "vkcs_compute_instance" "crm_server" {
+  name              = "crm-server"
+  flavor_id         = data.vkcs_compute_flavor.flavor.id
+  security_groups   = [vkcs_networking_secgroup.secgroup.name]
+  key_pair          = vkcs_compute_keypair.ssh_key.name
+  availability_zone = "MS1"
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu.id
+    source_type           = "image"
+    destination_type      = "volume"
+    volume_type           = "ceph-ssd"
+    volume_size           = 20
+    boot_index            = 0
+    delete_on_termination = true
+  }
+
+  network {
+    uuid = vkcs_networking_network.network.id
+  }
+
+  depends_on = [
+    vkcs_networking_router_interface.router_interface
+  ]
+}
+
+# Публичный IP для CRM-сервера
+resource "vkcs_networking_floatingip" "crm_fip" {
+  pool = "ext-net"
+}
+
+# Привязка публичного IP к CRM-серверу
+resource "vkcs_compute_floatingip_associate" "crm_fip_associate" {
+  floating_ip = vkcs_networking_floatingip.crm_fip.address
+  instance_id = vkcs_compute_instance.crm_server.id
+}
+
+# Виртуальная машина Интернет-магазин
+resource "vkcs_compute_instance" "shop_server" {
+  name              = "shop-server"
+  flavor_id         = data.vkcs_compute_flavor.flavor.id
+  security_groups   = [vkcs_networking_secgroup.secgroup.name]
+  key_pair          = vkcs_compute_keypair.ssh_key.name
+  availability_zone = "MS1"
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu.id
+    source_type           = "image"
+    destination_type      = "volume"
+    volume_type           = "ceph-ssd"
+    volume_size           = 20
+    boot_index            = 0
+    delete_on_termination = true
+  }
+
+  network {
+    uuid = vkcs_networking_network.network.id
+  }
+
+  depends_on = [
+    vkcs_networking_router_interface.router_interface
+  ]
+}
+
+# Публичный IP для Интернет-магазина
+resource "vkcs_networking_floatingip" "shop_fip" {
+  pool = "ext-net"
+}
+
+# Привязка публичного IP к Интернет-магазину
+resource "vkcs_compute_floatingip_associate" "shop_fip_associate" {
+  floating_ip = vkcs_networking_floatingip.shop_fip.address
+  instance_id = vkcs_compute_instance.shop_server.id
+}
+
+# Output публичного IP CRM-сервера
+output "crm_server_public_ip" {
+  description = "Public IP address of CRM server"
+  value       = vkcs_networking_floatingip.crm_fip.address
+}
+
+# Output публичного IP Интернет-магазина
+output "shop_server_public_ip" {
+  description = "Public IP address of Shop server"
+  value       = vkcs_networking_floatingip.shop_fip.address
+}

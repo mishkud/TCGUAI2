@@ -1,0 +1,180 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+
+data "vkcs_image_v2" "ubuntu_2204" {
+  name        = "Ubuntu 22.04 LTS"
+  most_recent = true
+  status      = "active"
+}
+
+resource "vkcs_networking_network_v2" "main_network" {
+  name = "vkcs-terraform-network"
+  admin_state_up = true
+}
+
+resource "vkcs_networking_subnet_v2" "main_subnet" {
+  name            = "vkcs-terraform-subnet"
+  network_id      = vkcs_networking_network_v2.main_network.id
+  cidr            = "192.168.10.0/24"
+  ip_version      = 4
+  gateway_ip      = "192.168.10.1"
+  enable_dhcp     = true
+}
+
+resource "vkcs_networking_router_v2" "main_router" {
+  name         = "vkcs-terraform-router"
+  admin_state_up = true
+}
+
+resource "vkcs_networking_router_interface_v2" "main_router_interface" {
+  router_id = vkcs_networking_router_v2.main_router.id
+  subnet_id = vkcs_networking_subnet_v2.main_subnet.id
+}
+
+resource "vkcs_networking_router_gateway_v2" "main_router_gateway" {
+  router_id         = vkcs_networking_router_v2.main_router.id
+  external_network_id = data.vkcs_networking_network_v2.external_network.id
+}
+
+data "vkcs_networking_network_v2" "external_network" {
+  name = "external"
+}
+
+resource "vkcs_networking_secgroup_v2" "common_security_group" {
+  name        = "vkcs-common-sg"
+  description = "Common security group for CRM and Shop servers"
+}
+
+resource "vkcs_networking_secgroup_rule_v2" "allow_ssh_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup_v2.common_security_group.id
+}
+
+resource "vkcs_networking_secgroup_rule_v2" "allow_http_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup_v2.common_security_group.id
+}
+
+resource "vkcs_networking_secgroup_rule_v2" "allow_https_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup_v2.common_security_group.id
+}
+
+resource "vkcs_networking_secgroup_rule_v2" "allow_all_egress" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  security_group_id = vkcs_networking_secgroup_v2.common_security_group.id
+}
+
+resource "vkcs_compute_keypair_v2" "ssh_keypair" {
+  name       = "vkcs-ssh-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+resource "vkcs_networking_floatingip_v2" "crm_floating_ip" {
+  pool = data.vkcs_networking_network_v2.external_network.name
+}
+
+resource "vkcs_networking_floatingip_v2" "shop_floating_ip" {
+  pool = data.vkcs_networking_network_v2.external_network.name
+}
+
+resource "vkcs_compute_instance_v2" "crm_server" {
+  name            = "crm-server"
+  image_id        = data.vkcs_image_v2.ubuntu_2204.id
+  flavor_name     = "vms.medium"
+  key_pair        = vkcs_compute_keypair_v2.ssh_keypair.name
+  security_groups = [vkcs_networking_secgroup_v2.common_security_group.name]
+
+  block_device {
+    uuid                  = data.vkcs_image_v2.ubuntu_2204.id
+    source_type           = "image"
+    volume_size           = 20
+    destination_type      = "volume"
+    boot_index            = 0
+    delete_on_termination = true
+  }
+
+  network {
+    uuid = vkcs_networking_network_v2.main_network.id
+  }
+}
+
+resource "vkcs_compute_instance_v2" "shop_server" {
+  name            = "internet-shop"
+  image_id        = data.vkcs_image_v2.ubuntu_2204.id
+  flavor_name     = "vms.medium"
+  key_pair        = vkcs_compute_keypair_v2.ssh_keypair.name
+  security_groups = [vkcs_networking_secgroup_v2.common_security_group.name]
+
+  block_device {
+    uuid                  = data.vkcs_image_v2.ubuntu_2204.id
+    source_type           = "image"
+    volume_size           = 20
+    destination_type      = "volume"
+    boot_index            = 0
+    delete_on_termination = true
+  }
+
+  network {
+    uuid = vkcs_networking_network_v2.main_network.id
+  }
+}
+
+resource "vkcs_compute_floatingip_associate_v2" "crm_ip_associate" {
+  floating_ip = vkcs_networking_floatingip_v2.crm_floating_ip.address
+  instance_id = vkcs_compute_instance_v2.crm_server.id
+}
+
+resource "vkcs_compute_floatingip_associate_v2" "shop_ip_associate" {
+  floating_ip = vkcs_networking_floatingip_v2.shop_floating_ip.address
+  instance_id = vkcs_compute_instance_v2.shop_server.id
+}
+
+output "crm_server_public_ip" {
+  description = "Public IP address of the CRM server"
+  value       = vkcs_networking_floatingip_v2.crm_floating_ip.address
+}
+
+output "shop_server_public_ip" {
+  description = "Public IP address of the Internet Shop server"
+  value       = vkcs_networking_floatingip_v2.shop_floating_ip.address
+}

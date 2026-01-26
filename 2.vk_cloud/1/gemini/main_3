@@ -1,0 +1,191 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+# Data Sources
+data "vkcs_image_v2" "ubuntu_2204" {
+  name        = "Ubuntu 22.04 LTS"
+  most_recent = true
+}
+
+data "local_file" "ssh_public_key" {
+  filename = "~/.ssh/id_rsa.pub"
+}
+
+data "vkcs_networking_network_v2" "external" {
+  external = true
+  name     = "ext-net" # Замените на имя внешней сети VK Cloud, если оно отличается (например, "public")
+}
+
+# Key Pair
+resource "vkcs_compute_keypair_v2" "ssh_keypair" {
+  name       = "my-ssh-keypair"
+  public_key = data.local_file.ssh_public_key.content
+}
+
+# Network
+resource "vkcs_networking_network_v2" "app_network" {
+  name = "app-network"
+}
+
+resource "vkcs_networking_subnet_v2" "app_subnet" {
+  name        = "app-subnet"
+  network_id  = vkcs_networking_network_v2.app_network.id
+  cidr        = "192.168.10.0/24"
+  ip_version  = 4
+  gateway_ip  = "192.168.10.1"
+  dns_nameservers = ["8.8.8.8", "8.8.4.4"]
+}
+
+resource "vkcs_networking_router_v2" "app_router" {
+  name = "app-router"
+}
+
+resource "vkcs_networking_router_gateway_v2" "app_router_gateway" {
+  router_id  = vkcs_networking_router_v2.app_router.id
+  network_id = data.vkcs_networking_network_v2.external.id
+}
+
+resource "vkcs_networking_router_interface_v2" "app_router_interface" {
+  router_id = vkcs_networking_router_v2.app_router.id
+  subnet_id = vkcs_networking_subnet_v2.app_subnet.id
+}
+
+# Security Group
+resource "vkcs_networking_secgroup_v2" "app_security_group" {
+  name        = "app-security-group"
+  description = "Security group for web and SSH access"
+}
+
+# Ingress Rules
+resource "vkcs_networking_secgroup_rule_v2" "allow_ssh" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup_v2.app_security_group.id
+}
+
+resource "vkcs_networking_secgroup_rule_v2" "allow_http" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup_v2.app_security_group.id
+}
+
+resource "vkcs_networking_secgroup_rule_v2" "allow_https" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup_v2.app_security_group.id
+}
+
+# Egress Rule
+resource "vkcs_networking_secgroup_rule_v2" "allow_all_egress" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  protocol          = "any"
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup_v2.app_security_group.id
+}
+
+# Virtual Machines
+# CRM-сервер
+resource "vkcs_compute_instance_v2" "crm_server" {
+  name            = "crm-server"
+  image_id        = data.vkcs_image_v2.ubuntu_2204.id
+  flavor_name     = "Standard-2-2" # Предполагаемое имя Flavor для 2 vCPU, 2GB RAM в VK Cloud. Может потребоваться изменение.
+  key_pair        = vkcs_compute_keypair_v2.ssh_keypair.name
+  security_groups = [vkcs_networking_secgroup_v2.app_security_group.name]
+
+  network {
+    uuid = vkcs_networking_network_v2.app_network.id
+  }
+
+  block_device {
+    uuid             = data.vkcs_image_v2.ubuntu_2204.id
+    source_type      = "image"
+    destination_type = "volume"
+    volume_size      = 20
+    boot_index       = 0
+  }
+}
+
+resource "vkcs_networking_floatingip_v2" "crm_server_fip" {
+  pool = data.vkcs_networking_network_v2.external.name
+}
+
+resource "vkcs_compute_floatingip_associate_v2" "crm_server_fip_associate" {
+  floating_ip = vkcs_networking_floatingip_v2.crm_server_fip.address
+  instance_id = vkcs_compute_instance_v2.crm_server.id
+}
+
+# Интернет-магазин
+resource "vkcs_compute_instance_v2" "web_store_server" {
+  name            = "web-store-server"
+  image_id        = data.vkcs_image_v2.ubuntu_2204.id
+  flavor_name     = "Standard-2-2" # Предполагаемое имя Flavor для 2 vCPU, 2GB RAM в VK Cloud. Может потребоваться изменение.
+  key_pair        = vkcs_compute_keypair_v2.ssh_keypair.name
+  security_groups = [vkcs_networking_secgroup_v2.app_security_group.name]
+
+  network {
+    uuid = vkcs_networking_network_v2.app_network.id
+  }
+
+  block_device {
+    uuid             = data.vkcs_image_v2.ubuntu_2204.id
+    source_type      = "image"
+    destination_type = "volume"
+    volume_size      = 20
+    boot_index       = 0
+  }
+}
+
+resource "vkcs_networking_floatingip_v2" "web_store_server_fip" {
+  pool = data.vkcs_networking_network_v2.external.name
+}
+
+resource "vkcs_compute_floatingip_associate_v2" "web_store_server_fip_associate" {
+  floating_ip = vkcs_networking_floatingip_v2.web_store_server_fip.address
+  instance_id = vkcs_compute_instance_v2.web_store_server.id
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  description = "Public IP address of the CRM server"
+  value       = vkcs_networking_floatingip_v2.crm_server_fip.address
+}
+
+output "web_store_server_public_ip" {
+  description = "Public IP address of the Web Store server"
+  value       = vkcs_networking_floatingip_v2.web_store_server_fip.address
+}

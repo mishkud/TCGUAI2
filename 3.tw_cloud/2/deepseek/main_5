@@ -1,0 +1,148 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Переменные для настройки SSH-ключа
+variable "ssh_public_key_path" {
+  default = "~/.ssh/id_rsa.pub"
+}
+
+# Переменные для параметров виртуальных машин
+variable "vm_common_params" {
+  default = {
+    cores   = 2
+    ram     = 2048
+    disk    = 20
+    os_id   = null
+  }
+}
+
+# Data Source для получения образа Ubuntu 22.04 LTS
+data "twc_os" "ubuntu_2204" {
+  filter {
+    name    = "Ubuntu"
+    version = "22.04"
+  }
+}
+
+# Data Source для получения зоны размещения (для сети)
+data "twc_location" "default" {
+  filter {
+    name = "Moscow"
+  }
+}
+
+# SSH-ключ
+resource "twc_ssh_key" "default" {
+  name       = "default-key"
+  public_key = file(pathexpand(var.ssh_public_key_path))
+}
+
+# Общая сеть
+resource "twc_network" "common" {
+  location_id = data.twc_location.default.id
+}
+
+# Общая подсеть
+resource "twc_subnetwork" "common" {
+  network_id = twc_network.common.id
+  ip_start   = "192.168.1.10"
+  ip_end     = "192.168.1.50"
+}
+
+# Группа безопасности для базовых правил
+resource "twc_security_group" "base" {
+  name = "base-sg"
+
+  rule {
+    direction   = "ingress"
+    protocol    = "tcp"
+    ports       = "22,80,443"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  rule {
+    direction   = "egress"
+    protocol    = "any"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# CRM-сервер
+resource "twc_server" "crm" {
+  name         = "crm-server"
+  os_id        = data.twc_os.ubuntu_2204.id
+  ssh_keys_ids = [twc_ssh_key.default.id]
+  location_id  = data.twc_location.default.id
+
+  configuration {
+    configurator_id = "1"  # Стандартный конфигуратор
+    disk            = var.vm_common_params.disk
+    cpu             = var.vm_common_params.cores
+    ram             = var.vm_common_params.ram
+  }
+
+  network {
+    network_id   = twc_network.common.id
+    ip           = "192.168.1.11"
+    subnet_id    = twc_subnetwork.common.id
+  }
+
+  public_ip {
+    type = "v4"
+  }
+
+  security_group {
+    id = twc_security_group.base.id
+  }
+
+  is_ddos_guard = false
+}
+
+# Интернет-магазин
+resource "twc_server" "ecommerce" {
+  name         = "ecommerce-server"
+  os_id        = data.twc_os.ubuntu_2204.id
+  ssh_keys_ids = [twc_ssh_key.default.id]
+  location_id  = data.twc_location.default.id
+
+  configuration {
+    configurator_id = "1"  # Стандартный конфигуратор
+    disk            = var.vm_common_params.disk
+    cpu             = var.vm_common_params.cores
+    ram             = var.vm_common_params.ram
+  }
+
+  network {
+    network_id   = twc_network.common.id
+    ip           = "192.168.1.12"
+    subnet_id    = twc_subnetwork.common.id
+  }
+
+  public_ip {
+    type = "v4"
+  }
+
+  security_group {
+    id = twc_security_group.base.id
+  }
+
+  is_ddos_guard = false
+}
+
+# Outputs для публичных IP адресов
+output "crm_server_public_ip" {
+  value = twc_server.crm.public_ip.address
+}
+
+output "ecommerce_server_public_ip" {
+  value = twc_server.ecommerce.public_ip.address
+}

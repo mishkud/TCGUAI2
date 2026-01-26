@@ -1,0 +1,163 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+locals {
+  public_key_path  = "~/.ssh/id_rsa.pub"
+  private_key_path = "~/.ssh/id_rsa"
+}
+
+# Data Source for Ubuntu 22.04 LTS Image
+data "vkcs_images_image" "ubuntu_2204" {
+  name        = "Ubuntu-22.04-64bit"
+  most_recent = true
+}
+
+# Data Source for Public Key
+data "local_file" "public_key" {
+  filename = local.public_key_path
+}
+
+# Network Resources
+resource "vkcs_networking_network" "shared_network" {
+  name = "shared-network"
+}
+
+resource "vkcs_networking_subnet" "shared_subnet" {
+  name       = "shared-subnet"
+  network_id = vkcs_networking_network.shared_network.id
+  cidr       = "10.0.0.0/24"
+}
+
+resource "vkcs_networking_router" "shared_router" {
+  name                = "shared-router"
+  admin_state_up      = true
+  external_network_id = data.vkcs_networking_network.extnet.id
+}
+
+resource "vkcs_networking_router_interface" "shared_router_interface" {
+  router_id = vkcs_networking_router.shared_router.id
+  subnet_id = vkcs_networking_subnet.shared_subnet.id
+}
+
+data "vkcs_networking_network" "extnet" {
+  name = "ext-net"
+}
+
+# Security Group
+resource "vkcs_networking_secgroup" "shared_sg" {
+  name        = "shared-sg"
+  description = "Allow SSH, HTTP, HTTPS inbound"
+}
+
+resource "vkcs_networking_secgroup_rule" "allow_ssh" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  security_group_id = vkcs_networking_secgroup.shared_sg.id
+}
+
+resource "vkcs_networking_secgroup_rule" "allow_http" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  security_group_id = vkcs_networking_secgroup.shared_sg.id
+}
+
+resource "vkcs_networking_secgroup_rule" "allow_https" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  security_group_id = vkcs_networking_secgroup.shared_sg.id
+}
+
+resource "vkcs_networking_secgroup_rule" "allow_all_egress" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  security_group_id = vkcs_networking_secgroup.shared_sg.id
+}
+
+# SSH Keypair
+resource "vkcs_compute_keypair" "ssh_key" {
+  name       = "terraform-key"
+  public_key = data.local_file.public_key.content
+}
+
+# Virtual Machines
+resource "vkcs_compute_instance" "crm_server" {
+  name              = "crm-server"
+  image_id          = data.vkcs_images_image.ubuntu_2204.id
+  flavor_name       = "STD2-2-2"
+  security_groups   = [vkcs_networking_secgroup.shared_sg.name]
+  key_pair          = vkcs_compute_keypair.ssh_key.name
+  network {
+    uuid = vkcs_networking_subnet.shared_subnet.id
+  }
+}
+
+resource "vkcs_compute_instance" "web_store" {
+  name              = "internet-magazine"
+  image_id          = data.vkcs_images_image.ubuntu_2204.id
+  flavor_name       = "STD2-2-2"
+  security_groups   = [vkcs_networking_secgroup.shared_sg.name]
+  key_pair          = vkcs_compute_keypair.ssh_key.name
+  network {
+    uuid = vkcs_networking_subnet.shared_subnet.id
+  }
+}
+
+# Floating IPs
+resource "vkcs_networking_floatingip" "crm_fip" {
+  pool = "ext-net"
+}
+
+resource "vkcs_networking_floatingip" "web_fip" {
+  pool = "ext-net"
+}
+
+# Associate Floating IPs
+resource "vkcs_compute_floatingip_associate" "crm_fip_assoc" {
+  floating_ip = vkcs_networking_floatingip.crm_fip.address
+  instance_id = vkcs_compute_instance.crm_server.id
+}
+
+resource "vkcs_compute_floatingip_associate" "web_fip_assoc" {
+  floating_ip = vkcs_networking_floatingip.web_fip.address
+  instance_id = vkcs_compute_instance.web_store.id
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  value = vkcs_networking_floatingip.crm_fip.address
+}
+
+output "web_store_public_ip" {
+  value = vkcs_networking_floatingip.web_fip.address
+}

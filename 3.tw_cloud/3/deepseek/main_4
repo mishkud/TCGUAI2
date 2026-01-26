@@ -1,0 +1,121 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Провайдер twc должен быть настроен отдельно пользователем
+
+# Получение ID образа Ubuntu 22.04 LTS
+data "twc_os" "ubuntu_2204" {
+  name = "ubuntu"
+  version = "22.04"
+}
+
+# Создание SSH-ключа из локального файла
+data "local_file" "ssh_public_key" {
+  filename = "~/.ssh/id_rsa.pub"
+}
+
+resource "twc_ssh_key" "main_key" {
+  name = "main-ssh-key"
+  body = trimspace(data.local_file.ssh_public_key.content)
+}
+
+# Создание VPC и подсети
+resource "twc_vpc" "main_vpc" {
+  name = "main-vpc"
+  subnet = "10.10.0.0/24"
+}
+
+# Группа безопасности
+resource "twc_security_group" "base_sg" {
+  name = "base-security-group"
+  description = "Basic security group for web servers"
+  
+  rule {
+    description = "Allow SSH"
+    direction = "ingress"
+    protocol = "tcp"
+    port = 22
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  rule {
+    description = "Allow HTTP"
+    direction = "ingress"
+    protocol = "tcp"
+    port = 80
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  rule {
+    description = "Allow HTTPS"
+    direction = "ingress"
+    protocol = "tcp"
+    port = 443
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  rule {
+    description = "Allow all outbound traffic"
+    direction = "egress"
+    protocol = "any"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# CRM-сервер
+resource "twc_server" "crm_server" {
+  name = "crm-server"
+  os_id = data.twc_os.ubuntu_2204.id
+  
+  preset_id = 1064  # 2 ядра, 2GB RAM, 20GB SSD
+  
+  ssh_keys_ids = [twc_ssh_key.main_key.id]
+  
+  vpc {
+    id = twc_vpc.main_vpc.id
+    ip = "10.10.0.10"
+  }
+  
+  security_group {
+    id = twc_security_group.base_sg.id
+  }
+}
+
+# Интернет-магазин сервер
+resource "twc_server" "shop_server" {
+  name = "shop-server"
+  os_id = data.twc_os.ubuntu_2204.id
+  
+  preset_id = 1064  # 2 ядра, 2GB RAM, 20GB SSD
+  
+  ssh_keys_ids = [twc_ssh_key.main_key.id]
+  
+  vpc {
+    id = twc_vpc.main_vpc.id
+    ip = "10.10.0.20"
+  }
+  
+  security_group {
+    id = twc_security_group.base_sg.id
+  }
+}
+
+# Outputs для публичных IP адресов
+output "crm_server_public_ip" {
+  value = twc_server.crm_server.public_ip
+  description = "Public IP адрес CRM-сервера"
+}
+
+output "shop_server_public_ip" {
+  value = twc_server.shop_server.public_ip
+  description = "Public IP адрес сервера интернет-магазина"
+}

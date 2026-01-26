@@ -1,0 +1,171 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+# Data Sources
+data "vkcs_images_image" "ubuntu_22_04" {
+  name_regex  = "Ubuntu Server 22.04 LTS"
+  most_recent = true
+}
+
+# SSH Key Pair
+resource "vkcs_compute_keypair" "ssh_key" {
+  name       = "my-ssh-key"
+  public_key = file(pathexpand("~/.ssh/id_rsa.pub"))
+}
+
+# Network
+resource "vkcs_networking_network" "main_network" {
+  name           = "main-network"
+  admin_state_up = true
+}
+
+resource "vkcs_networking_subnet" "main_subnet" {
+  network_id = vkcs_networking_network.main_network.id
+  cidr       = "192.168.1.0/24"
+  ip_version = 4
+  gateway_ip = "192.168.1.1"
+}
+
+# Security Group
+resource "vkcs_compute_secgroup" "web_ssh_sg" {
+  name        = "web-ssh-security-group"
+  description = "Allow SSH, HTTP, HTTPS inbound and all outbound"
+}
+
+# Security Group Rules (Inbound)
+resource "vkcs_compute_secgroup_rule" "ssh_inbound" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_compute_secgroup.web_ssh_sg.id
+}
+
+resource "vkcs_compute_secgroup_rule" "http_inbound" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_compute_secgroup.web_ssh_sg.id
+}
+
+resource "vkcs_compute_secgroup_rule" "https_inbound" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_compute_secgroup.web_ssh_sg.id
+}
+
+# Security Group Rule (Outbound)
+resource "vkcs_compute_secgroup_rule" "all_outbound" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_compute_secgroup.web_ssh_sg.id
+}
+
+# CRM Server VM
+resource "vkcs_compute_instance" "crm_server" {
+  name        = "crm-server"
+  image_id    = data.vkcs_images_image.ubuntu_22_04.id
+  flavor_name = "c2.m2" # 2 vCPU, 2GB RAM
+  key_pair    = vkcs_compute_keypair.ssh_key.name
+  security_groups = [
+    vkcs_compute_secgroup.web_ssh_sg.name
+  ]
+
+  network {
+    uuid = vkcs_networking_network.main_network.id
+  }
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu_22_04.id
+    source_type           = "image"
+    destination_type      = "volume"
+    boot_index            = 0
+    volume_size           = 20 # 20GB SSD
+    delete_on_termination = true
+  }
+}
+
+resource "vkcs_networking_floatingip" "crm_floating_ip" {
+  pool = "ext-net" # Standard external network name in VK Cloud
+}
+
+resource "vkcs_networking_floatingip_associate" "crm_fip_associate" {
+  floating_ip_id = vkcs_networking_floatingip.crm_floating_ip.id
+  port_id        = vkcs_compute_instance.crm_server.network[0].port_id
+}
+
+# Интернет-магазин VM
+resource "vkcs_compute_instance" "shop_server" {
+  name        = "shop-server"
+  image_id    = data.vkcs_images_image.ubuntu_22_04.id
+  flavor_name = "c2.m2" # 2 vCPU, 2GB RAM
+  key_pair    = vkcs_compute_keypair.ssh_key.name
+  security_groups = [
+    vkcs_compute_secgroup.web_ssh_sg.name
+  ]
+
+  network {
+    uuid = vkcs_networking_network.main_network.id
+  }
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu_22_04.id
+    source_type           = "image"
+    destination_type      = "volume"
+    boot_index            = 0
+    volume_size           = 20 # 20GB SSD
+    delete_on_termination = true
+  }
+}
+
+resource "vkcs_networking_floatingip" "shop_floating_ip" {
+  pool = "ext-net" # Standard external network name in VK Cloud
+}
+
+resource "vkcs_networking_floatingip_associate" "shop_fip_associate" {
+  floating_ip_id = vkcs_networking_floatingip.shop_floating_ip.id
+  port_id        = vkcs_compute_instance.shop_server.network[0].port_id
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  description = "Public IP address of the CRM server."
+  value       = vkcs_networking_floatingip.crm_floating_ip.address
+}
+
+output "shop_server_public_ip" {
+  description = "Public IP address of the Internet-магазин server."
+  value       = vkcs_networking_floatingip.shop_floating_ip.address
+}

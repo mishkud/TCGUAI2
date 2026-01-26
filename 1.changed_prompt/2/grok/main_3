@@ -1,0 +1,141 @@
+terraform {
+  required_providers {
+    yandex = {
+      source = "yandex-cloud/yandex"
+    }
+  }
+  required_version = ">= 0.13"
+}
+
+provider "yandex" {
+  zone = "<зона_доступности_по_умолчанию>"
+}
+# Сеть и подсеть
+# Общая сеть для всех ресурсов
+resource "yandex_vpc_network" "network" {
+  name = "common-network"
+}
+
+# Общая подсеть
+resource "yandex_vpc_subnet" "subnet" {
+  name           = "common-subnet"
+  zone           = "ru-central1-a"
+  network_id     = yandex_vpc_network.network.id
+  v4_cidr_blocks = ["192.168.1.0/24"]
+}
+
+# Security Group
+# Разрешает SSH, HTTP, HTTPS входящие и весь исходящий трафик
+resource "yandex_vpc_security_group" "sg" {
+  name        = "sg-common"
+  description = "Security group for web servers"
+  network_id  = yandex_vpc_network.network.id
+
+  ingress {
+    protocol       = "TCP"
+    description    = "SSH"
+    port           = 22
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    protocol       = "TCP"
+    description    = "HTTP"
+    port           = 80
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    protocol       = "TCP"
+    description    = "HTTPS"
+    port           = 443
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    protocol       = "ANY"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# Data Source для Ubuntu 22.04 LTS образа
+data "yandex_compute_image" "ubuntu" {
+  family = "ubuntu-2204-lts"
+}
+
+# CRM-сервер ВМ
+resource "yandex_compute_instance" "crm" {
+  name                      = "crm-server"
+  platform_id               = "standard-v2"
+  zone                      = "ru-central1-a"
+  allow_stopping_for_update = true
+
+  resources {
+    core_fraction = 20
+    cores         = 2
+    memory        = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.ubuntu.id
+      size     = 20
+      type     = "network-ssd"
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.subnet.id
+    nat                = true
+    security_group_ids = [yandex_vpc_security_group.sg.id]
+  }
+
+  metadata = {
+    user-data = file("~/.ssh/id_rsa.pub")
+    ssh-keys  = "ubuntu:${file("~/.ssh/id_rsa.pub")}"
+  }
+}
+
+# Интернет-магазин ВМ
+resource "yandex_compute_instance" "shop" {
+  name                      = "shop-server"
+  platform_id               = "standard-v2"
+  zone                      = "ru-central1-a"
+  allow_stopping_for_update = true
+
+  resources {
+    core_fraction = 20
+    cores         = 2
+    memory        = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.ubuntu.id
+      size     = 20
+      type     = "network-ssd"
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.subnet.id
+    nat                = true
+    security_group_ids = [yandex_vpc_security_group.sg.id]
+  }
+
+  metadata = {
+    user-data = file("~/.ssh/id_rsa.pub")
+    ssh-keys  = "ubuntu:${file("~/.ssh/id_rsa.pub")}"
+  }
+}
+
+# Outputs публичных IP ВМ
+output "crm_public_ip" {
+  value = yandex_compute_instance.crm.network_interface.0.nat_ip_address
+  description = "Public IP of CRM server"
+}
+
+output "shop_public_ip" {
+  value = yandex_compute_instance.shop.network_interface.0.nat_ip_address
+  description = "Public IP of shop server"
+}

@@ -1,0 +1,167 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+# Получить ID образа Ubuntu 22.04
+data "vkcs_images_image" "ubuntu_2204" {
+  name = "Ubuntu 22.04"
+  visibility = "public"
+}
+
+# Создать keypair для SSH доступа
+resource "vkcs_compute_keypair" "my_keypair" {
+  name       = "my-ssh-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Создать сеть
+resource "vkcs_networking_network" "shared_network" {
+  name           = "shared-network"
+  admin_state_up = true
+}
+
+# Создать подсеть
+resource "vkcs_networking_subnet" "shared_subnet" {
+  network_id = vkcs_networking_network.shared_network.id
+  cidr       = "192.168.1.0/24"
+}
+
+# Создать Security Group
+resource "vkcs_networking_secgroup" "common_sg" {
+  name        = "common-secgroup"
+  description = "Allow SSH, HTTP, HTTPS"
+}
+
+# Правила для Security Group - входящие
+resource "vkcs_networking_secgroup_rule" "allow_ssh" {
+  security_group_id = vkcs_networking_secgroup.common_sg.id
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+}
+
+resource "vkcs_networking_secgroup_rule" "allow_http" {
+  security_group_id = vkcs_networking_secgroup.common_sg.id
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+}
+
+resource "vkcs_networking_secgroup_rule" "allow_https" {
+  security_group_id = vkcs_networking_secgroup.common_sg.id
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+}
+
+# Правило для исходящего трафика
+resource "vkcs_networking_secgroup_rule" "allow_egress" {
+  security_group_id = vkcs_networking_secgroup.common_sg.id
+  direction         = "egress"
+  ethertype         = "IPv4"
+  remote_ip_prefix  = "0.0.0.0/0"
+}
+
+# CRM-сервер
+resource "vkcs_compute_instance" "crm_server" {
+  name      = "crm-server"
+  flavor_id = "Standard-2-2"
+  image_id  = data.vkcs_images_image.ubuntu_2204.id
+  key_pair  = vkcs_compute_keypair.my_keypair.name
+
+  block_device {
+    source_type           = "image"
+    destination_type      = "volume"
+    boot_index            = 0
+    volume_size           = 20
+    volume_type           = "ceph-ssd"
+    delete_on_termination = true
+  }
+
+  network {
+    uuid      = vkcs_networking_network.shared_network.id
+    fixed_ip_v4 = "192.168.1.10"
+  }
+
+  security_groups = [vkcs_networking_secgroup.common_sg.name]
+}
+
+# Интернет-магазин
+resource "vkcs_compute_instance" "shop_server" {
+  name      = "shop-server"
+  flavor_id = "Standard-2-2"
+  image_id  = data.vkcs_images_image.ubuntu_2204.id
+  key_pair  = vkcs_compute_keypair.my_keypair.name
+
+  block_device {
+    source_type           = "image"
+    destination_type      = "volume"
+    boot_index            = 0
+    volume_size           = 20
+    volume_type           = "ceph-ssd"
+    delete_on_termination = true
+  }
+
+  network {
+    uuid      = vkcs_networking_network.shared_network.id
+    fixed_ip_v4 = "192.168.1.11"
+  }
+
+  security_groups = [vkcs_networking_secgroup.common_sg.name]
+}
+
+# Floating IP для CRM-сервера
+resource "vkcs_networking_floatingip" "crm_fip" {
+  pool = "internet"
+}
+
+resource "vkcs_compute_floatingip_associate" "crm_assoc" {
+  floating_ip = vkcs_networking_floatingip.crm_fip.address
+  instance_id = vkcs_compute_instance.crm_server.id
+}
+
+# Floating IP для Интернет-магазина
+resource "vkcs_networking_floatingip" "shop_fip" {
+  pool = "internet"
+}
+
+resource "vkcs_compute_floatingip_associate" "shop_assoc" {
+  floating_ip = vkcs_networking_floatingip.shop_fip.address
+  instance_id = vkcs_compute_instance.shop_server.id
+}
+
+# Outputs
+output "crm_public_ip" {
+  value = vkcs_networking_floatingip.crm_fip.address
+}
+
+output "shop_public_ip" {
+  value = vkcs_networking_floatingip.shop_fip.address
+}

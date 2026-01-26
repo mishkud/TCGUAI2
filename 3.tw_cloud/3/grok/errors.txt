@@ -1,0 +1,252 @@
+
+Error: Invalid data source
+
+  on main_1.tf line 14, in data "twc_images" "ubuntu_2204":
+  14: data "twc_images" "ubuntu_2204" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+data source "twc_images". Did you mean "twc_image"?
+
+Error: Missing required argument
+
+  on main_1.tf line 21, in resource "twc_ssh_key" "my_key":
+  21: resource "twc_ssh_key" "my_key" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_1.tf line 23, in resource "twc_ssh_key" "my_key":
+  23:   public_key = file("~/.ssh/id_rsa.pub")
+
+An argument named "public_key" is not expected here.
+
+Error: Missing required argument
+
+  on main_1.tf line 27, in resource "twc_vpc" "shared_vpc":
+  27: resource "twc_vpc" "shared_vpc" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_1.tf line 27, in resource "twc_vpc" "shared_vpc":
+  27: resource "twc_vpc" "shared_vpc" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Invalid resource type
+
+  on main_1.tf line 32, in resource "twc_security_group" "allow_basic":
+  32: resource "twc_security_group" "allow_basic" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Invalid data source
+
+  on main_2.tf line 14, in data "twc_images" "ubuntu_22_04":
+  14: data "twc_images" "ubuntu_22_04" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+data source "twc_images". Did you mean "twc_image"?
+
+Error: Missing required argument
+
+  on main_2.tf line 19, in resource "twc_ssh_key" "main":
+  19: resource "twc_ssh_key" "main" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_2.tf line 21, in resource "twc_ssh_key" "main":
+  21:   public_key = file("~/.ssh/id_rsa.pub")
+
+An argument named "public_key" is not expected here.
+
+Error: Missing required argument
+
+  on main_2.tf line 25, in resource "twc_vpc" "main":
+  25: resource "twc_vpc" "main" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_2.tf line 25, in resource "twc_vpc" "main":
+  25: resource "twc_vpc" "main" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_2.tf line 27, in resource "twc_vpc" "main":
+  27:   subnets = [
+
+An argument named "subnets" is not expected here.
+
+Error: Invalid resource type
+
+  on main_2.tf line 36, in resource "twc_security_group" "main":
+  36: resource "twc_security_group" "main" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Invalid data source
+
+  on main_3.tf line 14, in data "twc_images" "ubuntu":
+  14: data "twc_images" "ubuntu" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+data source "twc_images". Did you mean "twc_image"?
+
+Error: Missing required argument
+
+  on main_3.tf line 21, in resource "twc_vpc" "network":
+  21: resource "twc_vpc" "network" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_3.tf line 21, in resource "twc_vpc" "network":
+  21: resource "twc_vpc" "network" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Unsupported block type
+
+  on main_3.tf line 24, in resource "twc_vpc" "network":
+  24:   subnet {
+
+Blocks of type "subnet" are not expected here.
+
+Error: Invalid resource type
+
+  on main_3.tf line 30, in resource "twc_security_group" "sg":
+  30: resource "twc_security_group" "sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Unsupported argument
+
+  on main_4.tf line 16, in data "twc_os" "ubuntu":
+  16:   type    = "ubuntu"
+
+An argument named "type" is not expected here.
+
+Error: Missing required argument
+
+  on main_4.tf line 20, in resource "twc_ssh_key" "main":
+  20: resource "twc_ssh_key" "main" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_4.tf line 22, in resource "twc_ssh_key" "main":
+  22:   key_body  = file("~/.ssh/id_rsa.pub")
+
+An argument named "key_body" is not expected here.
+
+Error: Missing required argument
+
+  on main_4.tf line 26, in resource "twc_vpc" "main":
+  26: resource "twc_vpc" "main" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_4.tf line 26, in resource "twc_vpc" "main":
+  26: resource "twc_vpc" "main" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Unsupported block type
+
+  on main_4.tf line 28, in resource "twc_vpc" "main":
+  28:   subnet_v4 {
+
+Blocks of type "subnet_v4" are not expected here. Did you mean to define
+argument "subnet_v4"? If so, use the equals sign to assign it a value.
+
+Error: Invalid resource type
+
+  on main_4.tf line 35, in resource "twc_sg" "main":
+  35: resource "twc_sg" "main" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_sg". Did you mean "twc_lb"?
+
+Error: Invalid resource type
+
+  on main_4.tf line 39, in resource "twc_sg_custom_rule" "ssh":
+  39: resource "twc_sg_custom_rule" "ssh" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_sg_custom_rule".
+
+Error: Invalid resource type
+
+  on main_4.tf line 47, in resource "twc_sg_custom_rule" "http":
+  47: resource "twc_sg_custom_rule" "http" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_sg_custom_rule".
+
+Error: Invalid resource type
+
+  on main_4.tf line 55, in resource "twc_sg_custom_rule" "https":
+  55: resource "twc_sg_custom_rule" "https" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_sg_custom_rule".
+
+Error: Invalid resource type
+
+  on main_4.tf line 63, in resource "twc_sg_custom_rule" "egress_all":
+  63: resource "twc_sg_custom_rule" "egress_all" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_sg_custom_rule".
+
+Error: Invalid data source
+
+  on main_5.tf line 14, in data "twc_images" "ubuntu":
+  14: data "twc_images" "ubuntu" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+data source "twc_images". Did you mean "twc_image"?
+
+Error: Missing required argument
+
+  on main_5.tf line 22, in resource "twc_vpc" "vpc":
+  22: resource "twc_vpc" "vpc" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_5.tf line 22, in resource "twc_vpc" "vpc":
+  22: resource "twc_vpc" "vpc" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Unsupported block type
+
+  on main_5.tf line 24, in resource "twc_vpc" "vpc":
+  24:   subnet {
+
+Blocks of type "subnet" are not expected here.
+
+Error: Invalid resource type
+
+  on main_5.tf line 38, in resource "twc_security_group" "sg":
+  38: resource "twc_security_group" "sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".

@@ -1,0 +1,80 @@
+
+Error: Unsupported argument
+
+  on main_2.tf line 42, in resource "vkcs_networking_subnet" "shared_subnet":
+  42:   ip_version      = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Unsupported block type
+
+  on main_2.tf line 43, in resource "vkcs_networking_subnet" "shared_subnet":
+  43:   allocation_pools {
+
+Blocks of type "allocation_pools" are not expected here. Did you mean
+"allocation_pool"?
+
+Error: Invalid resource type
+
+  on main_2.tf line 137, in resource "vkcs_compute_floatingip" "crm_fip":
+ 137: resource "vkcs_compute_floatingip" "crm_fip" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_floatingip".
+
+Error: Invalid resource type
+
+  on main_2.tf line 141, in resource "vkcs_compute_floatingip" "ecommerce_fip":
+ 141: resource "vkcs_compute_floatingip" "ecommerce_fip" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_floatingip".
+
+Error: Unsupported argument
+
+  on main_3.tf line 54, in resource "vkcs_networking_subnet" "shared_subnet":
+  54:   ip_version = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Reference to undeclared resource
+
+  on main_3.tf line 62, in resource "vkcs_networking_router" "shared_router":
+  62:   external_network_id = vkcs_networking_network.external_network.id
+
+A managed resource "vkcs_networking_network" "external_network" has not been
+declared in the root module.
+
+Did you mean the data resource data.vkcs_networking_network.external_network?
+
+Error: Unsupported attribute
+
+  on main_3.tf line 151, in resource "vkcs_networking_floatingip_associate" "crm_fip_assoc":
+ 151:   port_id             = vkcs_compute_instance.crm_server.network.0.port_id
+
+This object has no argument, nested block, or exported attribute named
+"port_id".
+
+Error: Unsupported attribute
+
+  on main_3.tf line 185, in resource "vkcs_networking_floatingip_associate" "store_fip_assoc":
+ 185:   port_id             = vkcs_compute_instance.store_server.network.0.port_id
+
+This object has no argument, nested block, or exported attribute named
+"port_id".
+
+Error: Invalid resource type
+
+  on main_5.tf line 36, in resource "vkcs_networks_network" "shared_network":
+  36: resource "vkcs_networks_network" "shared_network" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networks_network".
+
+Error: Invalid resource type
+
+  on main_5.tf line 47, in resource "vkcs_compute_secgroup" "vm_security_group":
+  47: resource "vkcs_compute_secgroup" "vm_security_group" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_secgroup".

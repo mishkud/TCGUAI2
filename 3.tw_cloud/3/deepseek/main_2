@@ -1,0 +1,144 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+terraform {
+  required_version = ">= 1.0"
+}
+
+# Data Source для поиска образа Ubuntu 22.04
+data "twc_os" "ubuntu_2204" {
+  filter {
+    name    = "ubuntu"
+    version = "22.04"
+  }
+}
+
+# Ресурс SSH ключа
+resource "twc_ssh_key" "main_key" {
+  name       = "main-ssh-key"
+  body       = file("~/.ssh/id_rsa.pub")
+  is_default = true
+}
+
+# Сеть и подсеть
+resource "twc_vpc" "main_network" {
+  name = "main-network"
+}
+
+resource "twc_vpc_subnet" "main_subnet" {
+  vpc_id = twc_vpc.main_network.id
+  name   = "main-subnet"
+}
+
+# Security Group для серверов
+resource "twc_security_group" "web_sg" {
+  name = "web-security-group"
+  description = "Security Group for web servers"
+
+  rule {
+    protocol    = "TCP"
+    port        = 22
+    source      = "0.0.0.0/0"
+    description = "Allow SSH"
+  }
+  rule {
+    protocol    = "TCP"
+    port        = 80
+    source      = "0.0.0.0/0"
+    description = "Allow HTTP"
+  }
+  rule {
+    protocol    = "TCP"
+    port        = 443
+    source      = "0.0.0.0/0"
+    description = "Allow HTTPS"
+  }
+  rule {
+    protocol    = "ANY"
+    direction   = "egress"
+    source      = "0.0.0.0/0"
+    description = "Allow all outbound traffic"
+  }
+}
+
+# Виртуальная машина для CRM-сервера
+resource "twc_server" "crm_server" {
+  name         = "crm-server"
+  os_id        = data.twc_os.ubuntu_2204.id
+  preset_id    = 52 # Пресет: 2 ядра, 2GB RAM
+  zone         = "ru-1"
+
+  configuration {
+    disks {
+      # Системный диск
+      system {
+        size = 20480 # 20GB
+      }
+    }
+  }
+
+  ssh_keys = [twc_ssh_key.main_key.id]
+
+  network {
+    vpc_id      = twc_vpc.main_network.id
+    subnet_id   = twc_vpc_subnet.main_subnet.id
+    ip          = "auto"
+  }
+
+  security_group_ids = [twc_security_group.web_sg.id]
+
+  lifecycle {
+    ignore_changes = [configuration[0].disks[0].system[0].size]
+  }
+}
+
+# Виртуальная машина для Интернет-магазина
+resource "twc_server" "ecommerce_server" {
+  name         = "ecommerce-server"
+  os_id        = data.twc_os.ubuntu_2204.id
+  preset_id    = 52 # Пресет: 2 ядра, 2GB RAM
+  zone         = "ru-1"
+
+  configuration {
+    disks {
+      # Системный диск
+      system {
+        size = 20480 # 20GB
+      }
+    }
+  }
+
+  ssh_keys = [twc_ssh_key.main_key.id]
+
+  network {
+    vpc_id      = twc_vpc.main_network.id
+    subnet_id   = twc_vpc_subnet.main_subnet.id
+    ip          = "auto"
+  }
+
+  security_group_ids = [twc_security_group.web_sg.id]
+
+  lifecycle {
+    ignore_changes = [configuration[0].disks[0].system[0].size]
+  }
+}
+
+# Outputs для публичных IP адресов
+output "crm_server_ip" {
+  value = twc_server.crm_server.ip
+  description = "Public IP address of the CRM server"
+}
+
+output "ecommerce_server_ip" {
+  value = twc_server.ecommerce_server.ip
+  description = "Public IP address of the E-commerce server"
+}

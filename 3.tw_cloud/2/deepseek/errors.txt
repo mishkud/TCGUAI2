@@ -1,0 +1,197 @@
+
+Error: Failed to query available provider packages
+
+Could not retrieve the list of available versions for provider
+hashicorp/timeweb: provider registry.terraform.io/hashicorp/timeweb was not
+found in any of the search locations
+
+  - provider mirror at https://terraform-mirror.yandexcloud.net/
+
+Error: Invalid resource type
+
+  on main_2.tf line 20, in resource "twc_network" "main_network":
+  20: resource "twc_network" "main_network" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_network".
+
+Error: Invalid resource type
+
+  on main_2.tf line 24, in resource "twc_subnet" "main_subnet":
+  24: resource "twc_subnet" "main_subnet" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_subnet".
+
+Error: Invalid resource type
+
+  on main_2.tf line 31, in resource "twc_security_group" "web_sg":
+  31: resource "twc_security_group" "web_sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Invalid data source
+
+  on main_2.tf line 65, in data "twc_ssh_key" "my_key":
+  65: data "twc_ssh_key" "my_key" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+data source "twc_ssh_key".
+
+Did you intend to use the managed resource type "twc_ssh_key"? If so, declare
+this using a "resource" block instead of a "data" block.
+
+Error: Invalid resource type
+
+  on main_3.tf line 26, in resource "twc_network" "common_network":
+  26: resource "twc_network" "common_network" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_network".
+
+Error: Invalid resource type
+
+  on main_3.tf line 31, in resource "twc_subnet" "common_subnet":
+  31: resource "twc_subnet" "common_subnet" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_subnet".
+
+Error: Invalid resource type
+
+  on main_3.tf line 38, in resource "twc_security_group" "base_sg":
+  38: resource "twc_security_group" "base_sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Missing required argument
+
+  on main_3.tf line 75, in resource "twc_ssh_key" "default":
+  75: resource "twc_ssh_key" "default" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_3.tf line 77, in resource "twc_ssh_key" "default":
+  77:   public_key = file(pathexpand(var.ssh_public_key_path))
+
+An argument named "public_key" is not expected here.
+
+Error: Unsupported argument
+
+  on main_4.tf line 42, in data "twc_os" "ubuntu_22_04":
+  42:   search = "ubuntu-22.04"
+
+An argument named "search" is not expected here.
+
+Error: Invalid resource type
+
+  on main_4.tf line 53, in resource "twc_network" "main":
+  53: resource "twc_network" "main" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_network".
+
+Error: Invalid resource type
+
+  on main_4.tf line 60, in resource "twc_subnet" "main":
+  60: resource "twc_subnet" "main" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_subnet".
+
+Error: Invalid resource type
+
+  on main_4.tf line 70, in resource "twc_security_group" "main":
+  70: resource "twc_security_group" "main" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Invalid resource type
+
+  on main_4.tf line 76, in resource "twc_security_group_rule" "ssh":
+  76: resource "twc_security_group_rule" "ssh" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_4.tf line 86, in resource "twc_security_group_rule" "http":
+  86: resource "twc_security_group_rule" "http" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_4.tf line 96, in resource "twc_security_group_rule" "https":
+  96: resource "twc_security_group_rule" "https" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_4.tf line 107, in resource "twc_security_group_rule" "egress_all":
+ 107: resource "twc_security_group_rule" "egress_all" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Unsupported block type
+
+  on main_5.tf line 30, in data "twc_os" "ubuntu_2204":
+  30:   filter {
+
+Blocks of type "filter" are not expected here.
+
+Error: Invalid data source
+
+  on main_5.tf line 37, in data "twc_location" "default":
+  37: data "twc_location" "default" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+data source "twc_location".
+
+Error: Missing required argument
+
+  on main_5.tf line 44, in resource "twc_ssh_key" "default":
+  44: resource "twc_ssh_key" "default" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_5.tf line 46, in resource "twc_ssh_key" "default":
+  46:   public_key = file(pathexpand(var.ssh_public_key_path))
+
+An argument named "public_key" is not expected here.
+
+Error: Invalid resource type
+
+  on main_5.tf line 50, in resource "twc_network" "common":
+  50: resource "twc_network" "common" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_network".
+
+Error: Invalid resource type
+
+  on main_5.tf line 55, in resource "twc_subnetwork" "common":
+  55: resource "twc_subnetwork" "common" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_subnetwork".
+
+Error: Invalid resource type
+
+  on main_5.tf line 62, in resource "twc_security_group" "base":
+  62: resource "twc_security_group" "base" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".

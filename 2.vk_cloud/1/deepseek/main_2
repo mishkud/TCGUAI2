@@ -1,0 +1,178 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+# Data Source для получения образа Ubuntu 22.04 LTS
+data "vkcs_images_image" "ubuntu" {
+  name        = "Ubuntu 22.04 LTS"
+  most_recent = true
+}
+
+# Сеть
+resource "vkcs_networking_network" "main" {
+  name           = "main-network"
+  admin_state_up = true
+}
+
+# Подсеть
+resource "vkcs_networking_subnet" "main" {
+  name       = "main-subnet"
+  network_id = vkcs_networking_network.main.id
+  cidr       = "192.168.1.0/24"
+}
+
+# Маршрутизатор и внешняя сеть
+resource "vkcs_networking_router" "router" {
+  name                = "main-router"
+  admin_state_up      = true
+  external_network_id = "external-network"
+}
+
+# Интерфейс маршрутизатора
+resource "vkcs_networking_router_interface" "router_interface" {
+  router_id = vkcs_networking_router.router.id
+  subnet_id = vkcs_networking_subnet.main.id
+}
+
+# Security Group
+resource "vkcs_networking_secgroup" "base_sg" {
+  name        = "base-security-group"
+  description = "Базовые правила для SSH и веб"
+}
+
+# Правила Security Group для входящего трафика
+resource "vkcs_networking_secgroup_rule" "ssh_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.base_sg.id
+}
+
+resource "vkcs_networking_secgroup_rule" "http_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.base_sg.id
+}
+
+resource "vkcs_networking_secgroup_rule" "https_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.base_sg.id
+}
+
+# Правило Security Group для исходящего трафика
+resource "vkcs_networking_secgroup_rule" "egress_all" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.base_sg.id
+}
+
+# Плавающий IP для CRM-сервера
+resource "vkcs_networking_floatingip" "crm_fip" {
+  pool = "external-network"
+}
+
+# Плавающий IP для Интернет-магазина
+resource "vkcs_networking_floatingip" "shop_fip" {
+  pool = "external-network"
+}
+
+# Виртуальная машина CRM-сервер
+resource "vkcs_compute_instance" "crm_server" {
+  name              = "crm-server"
+  flavor_id         = "2-2-20"
+  security_groups   = [vkcs_networking_secgroup.base_sg.name]
+  availability_zone = "GZ1"
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu.id
+    source_type           = "image"
+    volume_size           = 20
+    boot_index            = 0
+    destination_type      = "volume"
+    delete_on_termination = true
+  }
+
+  network {
+    uuid = vkcs_networking_network.main.id
+  }
+
+  key_pair = "default"
+}
+
+# Привязка плавающего IP к CRM-серверу
+resource "vkcs_compute_floatingip_associate" "crm_fip_assoc" {
+  floating_ip = vkcs_networking_floatingip.crm_fip.address
+  instance_id = vkcs_compute_instance.crm_server.id
+}
+
+# Виртуальная машина Интернет-магазин
+resource "vkcs_compute_instance" "internet_shop" {
+  name              = "internet-shop"
+  flavor_id         = "2-2-20"
+  security_groups   = [vkcs_networking_secgroup.base_sg.name]
+  availability_zone = "GZ1"
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu.id
+    source_type           = "image"
+    volume_size           = 20
+    boot_index            = 0
+    destination_type      = "volume"
+    delete_on_termination = true
+  }
+
+  network {
+    uuid = vkcs_networking_network.main.id
+  }
+
+  key_pair = "default"
+}
+
+# Привязка плавающего IP к Интернет-магазину
+resource "vkcs_compute_floatingip_associate" "shop_fip_assoc" {
+  floating_ip = vkcs_networking_floatingip.shop_fip.address
+  instance_id = vkcs_compute_instance.internet_shop.id
+}
+
+# Outputs для публичных IP адресов
+output "crm_server_public_ip" {
+  value = vkcs_networking_floatingip.crm_fip.address
+}
+
+output "internet_shop_public_ip" {
+  value = vkcs_networking_floatingip.shop_fip.address
+}

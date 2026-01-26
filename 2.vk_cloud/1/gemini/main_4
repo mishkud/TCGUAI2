@@ -1,0 +1,157 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+variable "ssh_public_key_path" {
+  description = "Path to the SSH public key file."
+  type        = string
+  default     = "~/.ssh/id_rsa.pub"
+}
+
+# Data Sources
+
+data "vkcs_images_image" "ubuntu_22_04" {
+  name        = "Ubuntu 22.04 LTS"
+  most_recent = true
+}
+
+# Network Resources
+
+resource "vkcs_networking_network" "main_network" {
+  name     = "main-network"
+  external = false
+}
+
+resource "vkcs_networking_subnet" "main_subnet" {
+  name       = "main-subnet"
+  network_id = vkcs_networking_network.main_network.id
+  cidr       = "192.168.0.0/24"
+  ip_version = 4
+  gateway_ip = "192.168.0.1"
+}
+
+# Security Group Resources
+
+resource "vkcs_networking_secgroup" "web_ssh_sg" {
+  name        = "web-ssh-security-group"
+  description = "Security group for web (80, 443) and SSH (22) access."
+}
+
+resource "vkcs_networking_secgroup_rule" "ssh_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.web_ssh_sg.id
+}
+
+resource "vkcs_networking_secgroup_rule" "http_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.web_ssh_sg.id
+}
+
+resource "vkcs_networking_secgroup_rule" "https_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.web_ssh_sg.id
+}
+
+resource "vkcs_networking_secgroup_rule" "egress_all" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.web_ssh_sg.id
+}
+
+# SSH Key Pair Resource
+
+resource "vkcs_compute_keypair" "my_ssh_key" {
+  name       = "my-ssh-key-for-vms"
+  public_key = file(pathexpand(var.ssh_public_key_path))
+}
+
+# VM Resources
+
+resource "vkcs_compute_instance" "crm_server" {
+  name        = "crm-server"
+  image_id    = data.vkcs_images_image.ubuntu_22_04.id
+  flavor_name = "s1.vkcs.medium" # 2 vCPU, 4GB RAM (meets 2vCPU, exceeds 2GB RAM)
+  key_pair    = vkcs_compute_keypair.my_ssh_key.name
+
+  network {
+    uuid         = vkcs_networking_network.main_network.id
+    access_ip_v4 = true
+  }
+
+  block_device {
+    uuid        = data.vkcs_images_image.ubuntu_22_04.id
+    boot_index  = 0
+    volume_size = 20 # 20GB SSD Disk
+  }
+
+  security_groups = [vkcs_networking_secgroup.web_ssh_sg.name]
+}
+
+resource "vkcs_compute_instance" "web_store" {
+  name        = "web-store"
+  image_id    = data.vkcs_images_image.ubuntu_22_04.id
+  flavor_name = "s1.vkcs.medium" # 2 vCPU, 4GB RAM (meets 2vCPU, exceeds 2GB RAM)
+  key_pair    = vkcs_compute_keypair.my_ssh_key.name
+
+  network {
+    uuid         = vkcs_networking_network.main_network.id
+    access_ip_v4 = true
+  }
+
+  block_device {
+    uuid        = data.vkcs_images_image.ubuntu_22_04.id
+    boot_index  = 0
+    volume_size = 20 # 20GB SSD Disk
+  }
+
+  security_groups = [vkcs_networking_secgroup.web_ssh_sg.name]
+}
+
+# Outputs
+
+output "crm_server_public_ip" {
+  description = "Public IP address of the CRM server."
+  value       = vkcs_compute_instance.crm_server.access_ip_v4
+}
+
+output "web_store_public_ip" {
+  description = "Public IP address of the Internet-store server."
+  value       = vkcs_compute_instance.web_store.access_ip_v4
+}

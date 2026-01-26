@@ -1,0 +1,15 @@
+main_1.tf
+Success! The configuration is valid.
+
+main_2.tf
+Success! The configuration is valid.
+
+main_3.tf
+Success! The configuration is valid.
+
+main_4.tf
+Success! The configuration is valid.
+
+main_5.tf
+Success! The configuration is valid.
+

@@ -1,0 +1,21 @@
+
+Error: Unsupported block type
+
+  on main_2.tf line 46, in resource "yandex_vpc_security_group" "common_sg":
+  46:     l4_port_range {
+
+Blocks of type "l4_port_range" are not expected here.
+
+Error: Unsupported block type
+
+  on main_2.tf line 56, in resource "yandex_vpc_security_group" "common_sg":
+  56:     l4_port_range {
+
+Blocks of type "l4_port_range" are not expected here.
+
+Error: Unsupported block type
+
+  on main_2.tf line 66, in resource "yandex_vpc_security_group" "common_sg":
+  66:     l4_port_range {
+
+Blocks of type "l4_port_range" are not expected here.

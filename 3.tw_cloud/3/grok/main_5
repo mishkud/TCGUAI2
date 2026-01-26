@@ -1,0 +1,114 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Sources
+data "twc_images" "ubuntu" {
+  filter {
+    name   = "name"
+    values = ["ubuntu-22.04-server-*"]
+  }
+}
+
+# VPC and Subnet
+resource "twc_vpc" "vpc" {
+  name   = "my-vpc"
+  subnet {
+    v4 {
+      cidr = "192.168.1.0/24"
+    }
+  }
+}
+
+# SSH Key
+resource "twc_ssh_key" "ssh_key" {
+  name = "my-ssh-key"
+  body = file("~/.ssh/id_rsa.pub")
+}
+
+# Security Group
+resource "twc_security_group" "sg" {
+  name = "my-security-group"
+
+  rule {
+    direction   = "ingress"
+    port_range  = "22"
+    protocol    = "tcp"
+    cidr        = "0.0.0.0/0"
+  }
+
+  rule {
+    direction   = "ingress"
+    port_range  = "80"
+    protocol    = "tcp"
+    cidr        = "0.0.0.0/0"
+  }
+
+  rule {
+    direction   = "ingress"
+    port_range  = "443"
+    protocol    = "tcp"
+    cidr        = "0.0.0.0/0"
+  }
+
+  rule {
+    direction   = "egress"
+    port_range  = "1-65535"
+    protocol    = "tcp"
+    cidr        = "0.0.0.0/0"
+  }
+
+  rule {
+    direction   = "egress"
+    port_range  = "1-65535"
+    protocol    = "udp"
+    cidr        = "0.0.0.0/0"
+  }
+
+  rule {
+    direction = "egress"
+    protocol  = "icmp"
+    cidr      = "0.0.0.0/0"
+  }
+}
+
+# CRM Server
+resource "twc_server" "crm" {
+  name               = "crm-server"
+  image_id           = data.twc_images.ubuntu.images[0].id
+  cpu                = 2
+  ram_gb             = 2
+  disk_gb            = 20
+  ssh_keys_ids       = [twc_ssh_key.ssh_key.id]
+  vpc_id             = twc_vpc.vpc.id
+  security_groups_ids = [twc_security_group.sg.id]
+}
+
+# Internet Shop Server
+resource "twc_server" "shop" {
+  name               = "shop-server"
+  image_id           = data.twc_images.ubuntu.images[0].id
+  cpu                = 2
+  ram_gb             = 2
+  disk_gb            = 20
+  ssh_keys_ids       = [twc_ssh_key.ssh_key.id]
+  vpc_id             = twc_vpc.vpc.id
+  security_groups_ids = [twc_security_group.sg.id]
+}
+
+# Outputs
+output "crm_public_ip" {
+  value = twc_server.crm.public_ip
+}
+
+output "shop_public_ip" {
+  value = twc_server.shop.public_ip
+}

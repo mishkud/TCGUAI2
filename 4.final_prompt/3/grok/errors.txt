@@ -1,0 +1,35 @@
+
+Error: Unsupported argument
+
+  on main_3.tf line 40, in resource "yandex_vpc_security_group" "common":
+  40:     v4_cidrs    = ["0.0.0.0/0"]
+
+An argument named "v4_cidrs" is not expected here.
+
+Error: Unsupported argument
+
+  on main_3.tf line 47, in resource "yandex_vpc_security_group" "common":
+  47:     v4_cidrs    = ["0.0.0.0/0"]
+
+An argument named "v4_cidrs" is not expected here.
+
+Error: Unsupported argument
+
+  on main_3.tf line 54, in resource "yandex_vpc_security_group" "common":
+  54:     v4_cidrs    = ["0.0.0.0/0"]
+
+An argument named "v4_cidrs" is not expected here.
+
+Error: Unsupported argument
+
+  on main_5.tf line 83, in resource "yandex_compute_instance" "crm":
+  83:   security_group_ids = [yandex_vpc_security_group.sg.id]
+
+An argument named "security_group_ids" is not expected here.
+
+Error: Unsupported argument
+
+  on main_5.tf line 112, in resource "yandex_compute_instance" "shop":
+ 112:   security_group_ids = [yandex_vpc_security_group.sg.id]
+
+An argument named "security_group_ids" is not expected here.

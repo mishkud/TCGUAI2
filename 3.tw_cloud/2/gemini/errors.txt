@@ -1,0 +1,563 @@
+
+Error: Unsupported argument
+
+  on main_1.tf line 16, in data "twc_image" "ubuntu_2204":
+  16:   os_family = "ubuntu"
+
+An argument named "os_family" is not expected here.
+
+Error: Unsupported argument
+
+  on main_1.tf line 17, in data "twc_image" "ubuntu_2204":
+  17:   version   = "22.04"
+
+An argument named "version" is not expected here.
+
+Error: Invalid data source
+
+  on main_1.tf line 21, in data "twc_location" "msk":
+  21: data "twc_location" "msk" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+data source "twc_location".
+
+Error: Missing required argument
+
+  on main_1.tf line 26, in resource "twc_ssh_key" "my_ssh_key":
+  26: resource "twc_ssh_key" "my_ssh_key" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_1.tf line 28, in resource "twc_ssh_key" "my_ssh_key":
+  28:   public_key = file("~/.ssh/id_rsa.pub")
+
+An argument named "public_key" is not expected here.
+
+Error: Missing required argument
+
+  on main_1.tf line 32, in resource "twc_vpc" "main_vpc":
+  32: resource "twc_vpc" "main_vpc" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_1.tf line 32, in resource "twc_vpc" "main_vpc":
+  32: resource "twc_vpc" "main_vpc" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_1.tf line 34, in resource "twc_vpc" "main_vpc":
+  34:   location_id = data.twc_location.msk.id
+
+An argument named "location_id" is not expected here.
+
+Error: Invalid resource type
+
+  on main_1.tf line 38, in resource "twc_vpc_security_group" "main_sg":
+  38: resource "twc_vpc_security_group" "main_sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_vpc_security_group".
+
+Error: Invalid resource type
+
+  on main_1.tf line 75, in resource "twc_network" "main_network":
+  75: resource "twc_network" "main_network" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_network".
+
+Error: Invalid resource type
+
+  on main_1.tf line 80, in resource "twc_network_subnet" "main_subnet":
+  80: resource "twc_network_subnet" "main_subnet" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_network_subnet".
+
+Error: Invalid resource type
+
+  on main_1.tf line 88, in resource "twc_instance" "crm_server":
+  88: resource "twc_instance" "crm_server" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_instance".
+
+Error: Invalid resource type
+
+  on main_1.tf line 113, in resource "twc_instance" "internet_shop":
+ 113: resource "twc_instance" "internet_shop" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_instance".
+
+Error: Missing required argument
+
+  on main_2.tf line 18, in resource "twc_ssh_key" "default":
+  18: resource "twc_ssh_key" "default" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_2.tf line 20, in resource "twc_ssh_key" "default":
+  20:   public_key = data.local_file.ssh_public_key.content
+
+An argument named "public_key" is not expected here.
+
+Error: Missing required argument
+
+  on main_2.tf line 29, in resource "twc_vpc" "main_network":
+  29: resource "twc_vpc" "main_network" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_2.tf line 29, in resource "twc_vpc" "main_network":
+  29: resource "twc_vpc" "main_network" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Invalid resource type
+
+  on main_2.tf line 34, in resource "twc_vpc_subnet" "main_subnet":
+  34: resource "twc_vpc_subnet" "main_subnet" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_vpc_subnet".
+
+Error: Invalid resource type
+
+  on main_2.tf line 41, in resource "twc_security_group" "web_ssh_sg":
+  41: resource "twc_security_group" "web_ssh_sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Invalid resource type
+
+  on main_2.tf line 47, in resource "twc_security_group_rule" "inbound_ssh":
+  47: resource "twc_security_group_rule" "inbound_ssh" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_2.tf line 56, in resource "twc_security_group_rule" "inbound_http":
+  56: resource "twc_security_group_rule" "inbound_http" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_2.tf line 65, in resource "twc_security_group_rule" "inbound_https":
+  65: resource "twc_security_group_rule" "inbound_https" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_2.tf line 74, in resource "twc_security_group_rule" "outbound_all":
+  74: resource "twc_security_group_rule" "outbound_all" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Unsupported argument
+
+  on main_2.tf line 87, in resource "twc_server" "crm_server":
+  87:   cpu_cores   = 2
+
+An argument named "cpu_cores" is not expected here.
+
+Error: Unsupported argument
+
+  on main_2.tf line 89, in resource "twc_server" "crm_server":
+  89:   disk_gb     = 20
+
+An argument named "disk_gb" is not expected here.
+
+Error: Unsupported argument
+
+  on main_2.tf line 90, in resource "twc_server" "crm_server":
+  90:   public_ipv4 = true
+
+An argument named "public_ipv4" is not expected here.
+
+Error: Unsupported argument
+
+  on main_2.tf line 91, in resource "twc_server" "crm_server":
+  91:   ssh_key_ids = [twc_ssh_key.default.id]
+
+An argument named "ssh_key_ids" is not expected here. Did you mean
+"ssh_keys_ids"?
+
+Error: Unsupported block type
+
+  on main_2.tf line 92, in resource "twc_server" "crm_server":
+  92:   network_interface {
+
+Blocks of type "network_interface" are not expected here.
+
+Error: Unsupported argument
+
+  on main_2.tf line 102, in resource "twc_server" "ecommerce_server":
+ 102:   cpu_cores   = 2
+
+An argument named "cpu_cores" is not expected here.
+
+Error: Unsupported argument
+
+  on main_2.tf line 104, in resource "twc_server" "ecommerce_server":
+ 104:   disk_gb     = 20
+
+An argument named "disk_gb" is not expected here.
+
+Error: Unsupported argument
+
+  on main_2.tf line 105, in resource "twc_server" "ecommerce_server":
+ 105:   public_ipv4 = true
+
+An argument named "public_ipv4" is not expected here.
+
+Error: Unsupported argument
+
+  on main_2.tf line 106, in resource "twc_server" "ecommerce_server":
+ 106:   ssh_key_ids = [twc_ssh_key.default.id]
+
+An argument named "ssh_key_ids" is not expected here. Did you mean
+"ssh_keys_ids"?
+
+Error: Unsupported block type
+
+  on main_2.tf line 107, in resource "twc_server" "ecommerce_server":
+ 107:   network_interface {
+
+Blocks of type "network_interface" are not expected here.
+
+Error: Invalid resource type
+
+  on main_3.tf line 23, in resource "twc_network" "shared_network":
+  23: resource "twc_network" "shared_network" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_network".
+
+Error: Invalid resource type
+
+  on main_3.tf line 27, in resource "twc_subnet" "shared_subnet":
+  27: resource "twc_subnet" "shared_subnet" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_subnet".
+
+Error: Invalid resource type
+
+  on main_3.tf line 37, in resource "twc_security_group" "default_web_ssh_sg":
+  37: resource "twc_security_group" "default_web_ssh_sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Invalid resource type
+
+  on main_3.tf line 41, in resource "twc_security_group_rule" "ingress_ssh":
+  41: resource "twc_security_group_rule" "ingress_ssh" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_3.tf line 50, in resource "twc_security_group_rule" "ingress_http":
+  50: resource "twc_security_group_rule" "ingress_http" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_3.tf line 59, in resource "twc_security_group_rule" "ingress_https":
+  59: resource "twc_security_group_rule" "ingress_https" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_3.tf line 68, in resource "twc_security_group_rule" "egress_all":
+  68: resource "twc_security_group_rule" "egress_all" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Missing required argument
+
+  on main_3.tf line 78, in resource "twc_ssh_key" "my_ssh_key":
+  78: resource "twc_ssh_key" "my_ssh_key" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_3.tf line 80, in resource "twc_ssh_key" "my_ssh_key":
+  80:   public_key = data.local_file.ssh_public_key.content
+
+An argument named "public_key" is not expected here.
+
+Error: Unsupported argument
+
+  on main_3.tf line 89, in resource "twc_server" "crm_server":
+  89:   disk_size   = 20
+
+An argument named "disk_size" is not expected here.
+
+Error: Unsupported argument
+
+  on main_3.tf line 90, in resource "twc_server" "crm_server":
+  90:   ssh_key_ids = [twc_ssh_key.my_ssh_key.id]
+
+An argument named "ssh_key_ids" is not expected here. Did you mean
+"ssh_keys_ids"?
+
+Error: Unsupported argument
+
+  on main_3.tf line 91, in resource "twc_server" "crm_server":
+  91:   is_power_on = true
+
+An argument named "is_power_on" is not expected here.
+
+Error: Unsupported block type
+
+  on main_3.tf line 93, in resource "twc_server" "crm_server":
+  93:   network_interface {
+
+Blocks of type "network_interface" are not expected here.
+
+Error: Unsupported argument
+
+  on main_3.tf line 99, in resource "twc_server" "crm_server":
+  99:   security_group_ids = [twc_security_group.default_web_ssh_sg.id]
+
+An argument named "security_group_ids" is not expected here.
+
+Error: Unsupported argument
+
+  on main_3.tf line 107, in resource "twc_server" "eshop_server":
+ 107:   disk_size   = 20
+
+An argument named "disk_size" is not expected here.
+
+Error: Unsupported argument
+
+  on main_3.tf line 108, in resource "twc_server" "eshop_server":
+ 108:   ssh_key_ids = [twc_ssh_key.my_ssh_key.id]
+
+An argument named "ssh_key_ids" is not expected here. Did you mean
+"ssh_keys_ids"?
+
+Error: Unsupported argument
+
+  on main_3.tf line 109, in resource "twc_server" "eshop_server":
+ 109:   is_power_on = true
+
+An argument named "is_power_on" is not expected here.
+
+Error: Unsupported block type
+
+  on main_3.tf line 111, in resource "twc_server" "eshop_server":
+ 111:   network_interface {
+
+Blocks of type "network_interface" are not expected here.
+
+Error: Unsupported argument
+
+  on main_3.tf line 117, in resource "twc_server" "eshop_server":
+ 117:   security_group_ids = [twc_security_group.default_web_ssh_sg.id]
+
+An argument named "security_group_ids" is not expected here.
+
+Error: Missing required argument
+
+  on main_4.tf line 26, in resource "twc_ssh_key" "default_ssh_key":
+  26: resource "twc_ssh_key" "default_ssh_key" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_4.tf line 28, in resource "twc_ssh_key" "default_ssh_key":
+  28:   public_key  = data.local_file.public_key.content
+
+An argument named "public_key" is not expected here.
+
+Error: Unsupported block type
+
+  on main_4.tf line 33, in data "twc_image" "ubuntu_2204":
+  33:   filter {
+
+Blocks of type "filter" are not expected here.
+
+Error: Missing required argument
+
+  on main_4.tf line 40, in resource "twc_vpc" "main_vpc":
+  40: resource "twc_vpc" "main_vpc" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_4.tf line 40, in resource "twc_vpc" "main_vpc":
+  40: resource "twc_vpc" "main_vpc" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_4.tf line 42, in resource "twc_vpc" "main_vpc":
+  42:   region  = "ru-1"
+
+An argument named "region" is not expected here.
+
+Error: Invalid resource type
+
+  on main_4.tf line 46, in resource "twc_subnet" "main_subnet":
+  46: resource "twc_subnet" "main_subnet" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_subnet".
+
+Error: Invalid resource type
+
+  on main_4.tf line 53, in resource "twc_security_group" "web_servers_sg":
+  53: resource "twc_security_group" "web_servers_sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Invalid resource type
+
+  on main_4.tf line 59, in resource "twc_security_group_rule" "allow_ssh_inbound":
+  59: resource "twc_security_group_rule" "allow_ssh_inbound" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_4.tf line 68, in resource "twc_security_group_rule" "allow_http_inbound":
+  68: resource "twc_security_group_rule" "allow_http_inbound" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_4.tf line 77, in resource "twc_security_group_rule" "allow_https_inbound":
+  77: resource "twc_security_group_rule" "allow_https_inbound" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_4.tf line 86, in resource "twc_security_group_rule" "allow_all_outbound":
+  86: resource "twc_security_group_rule" "allow_all_outbound" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_5.tf line 24, in resource "twc_vpc_network" "main_network":
+  24: resource "twc_vpc_network" "main_network" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_vpc_network".
+
+Error: Invalid resource type
+
+  on main_5.tf line 29, in resource "twc_vpc_subnet" "main_subnet":
+  29: resource "twc_vpc_subnet" "main_subnet" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_vpc_subnet".
+
+Error: Invalid resource type
+
+  on main_5.tf line 36, in resource "twc_security_group" "main_sg":
+  36: resource "twc_security_group" "main_sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Invalid resource type
+
+  on main_5.tf line 42, in resource "twc_security_group_rule" "allow_ssh":
+  42: resource "twc_security_group_rule" "allow_ssh" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_5.tf line 52, in resource "twc_security_group_rule" "allow_http":
+  52: resource "twc_security_group_rule" "allow_http" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_5.tf line 62, in resource "twc_security_group_rule" "allow_https":
+  62: resource "twc_security_group_rule" "allow_https" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Invalid resource type
+
+  on main_5.tf line 72, in resource "twc_security_group_rule" "allow_all_egress":
+  72: resource "twc_security_group_rule" "allow_all_egress" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group_rule".
+
+Error: Missing required argument
+
+  on main_5.tf line 80, in resource "twc_ssh_key" "my_ssh_key":
+  80: resource "twc_ssh_key" "my_ssh_key" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_5.tf line 82, in resource "twc_ssh_key" "my_ssh_key":
+  82:   public_key = data.local_file.ssh_public_key.content
+
+An argument named "public_key" is not expected here.
+
+Error: Invalid resource type
+
+  on main_5.tf line 86, in resource "twc_instance" "crm_server":
+  86: resource "twc_instance" "crm_server" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_instance".
+
+Error: Invalid resource type
+
+  on main_5.tf line 107, in resource "twc_instance" "internet_shop":
+ 107: resource "twc_instance" "internet_shop" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_instance".

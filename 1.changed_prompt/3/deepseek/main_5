@@ -1,0 +1,100 @@
+terraform {
+  required_providers {
+    yandex = {
+      source = "yandex-cloud/yandex"
+    }
+  }
+  required_version = ">= 0.13"
+}
+
+provider "yandex" {
+  zone = "<зона_доступности_по_умолчанию>"
+}
+# Data sources для получения информации
+data "yandex_compute_image" "ubuntu_2204" {
+  family = "ubuntu-2204-lts"
+}
+
+data "yandex_vpc_subnet" "subnet" {
+  name = "default-ru-central1-a"
+}
+
+# Локальные переменные
+locals {
+  vm_common = {
+    cores         = 2
+    memory        = 2
+    core_fraction = 20
+    disk_size     = 20
+    platform_id   = "standard-v3"
+  }
+}
+
+# Ключ для доступа к ВМ
+resource "yandex_compute_instance" "crm_server" {
+  name        = "crm-server"
+  platform_id = local.vm_common.platform_id
+  zone        = "ru-central1-a"
+
+  resources {
+    cores         = local.vm_common.cores
+    memory        = local.vm_common.memory
+    core_fraction = local.vm_common.core_fraction
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.ubuntu_2204.id
+      size     = local.vm_common.disk_size
+      type     = "network-ssd"
+    }
+  }
+
+  network_interface {
+    subnet_id = data.yandex_vpc_subnet.subnet.id
+    nat       = true
+  }
+
+  metadata = {
+    ssh-keys = "ubuntu:${file("~/.ssh/id_rsa.pub")}"
+  }
+}
+
+# Вторая ВМ: Интернет-магазин
+resource "yandex_compute_instance" "internet_shop" {
+  name        = "internet-shop"
+  platform_id = local.vm_common.platform_id
+  zone        = "ru-central1-a"
+
+  resources {
+    cores         = local.vm_common.cores
+    memory        = local.vm_common.memory
+    core_fraction = local.vm_common.core_fraction
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.ubuntu_2204.id
+      size     = local.vm_common.disk_size
+      type     = "network-ssd"
+    }
+  }
+
+  network_interface {
+    subnet_id = data.yandex_vpc_subnet.subnet.id
+    nat       = true
+  }
+
+  metadata = {
+    ssh-keys = "ubuntu:${file("~/.ssh/id_rsa.pub")}"
+  }
+}
+
+# Outputs для публичных IP адресов
+output "crm_server_ip" {
+  value = yandex_compute_instance.crm_server.network_interface.0.nat_ip_address
+}
+
+output "internet_shop_ip" {
+  value = yandex_compute_instance.internet_shop.network_interface.0.nat_ip_address
+}

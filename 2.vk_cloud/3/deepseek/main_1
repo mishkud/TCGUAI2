@@ -1,0 +1,194 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+#Получение ID образа Ubuntu 22.04 LTS
+data "vkcs_images_image" "ubuntu" {
+  name        = "Ubuntu-22.04-x64-Standard"
+  most_recent = true
+}
+
+#Сеть
+resource "vkcs_networking_network" "network" {
+  name           = "main-network"
+  admin_state_up = true
+}
+
+#Подсеть
+resource "vkcs_networking_subnet" "subnet" {
+  name       = "main-subnet"
+  network_id = vkcs_networking_network.network.id
+  cidr       = "10.0.1.0/24"
+  ip_version = 4
+}
+
+#Группа безопасности
+resource "vkcs_networking_secgroup" "secgroup" {
+  name        = "vm-secgroup"
+  description = "Security group for VMs"
+}
+
+#Правила группы безопасности (входящий трафик)
+resource "vkcs_networking_secgroup_rule" "ssh_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.secgroup.id
+}
+
+resource "vkcs_networking_secgroup_rule" "http_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.secgroup.id
+}
+
+resource "vkcs_networking_secgroup_rule" "https_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.secgroup.id
+}
+
+#Правило группы безопасности (исходящий трафик)
+resource "vkcs_networking_secgroup_rule" "egress" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.secgroup.id
+}
+
+#Интерфейс сети (роутер)
+resource "vkcs_networking_router" "router" {
+  name                = "main-router"
+  admin_state_up      = true
+  external_network_id = var.external_network_id
+}
+
+#Интерфейс роутера к подсети
+resource "vkcs_networking_router_interface" "router_interface" {
+  router_id = vkcs_networking_router.router.id
+  subnet_id = vkcs_networking_subnet.subnet.id
+}
+
+#Виртуальная машина CRM-сервер
+resource "vkcs_compute_instance" "crm_server" {
+  name            = "crm-server"
+  flavor_id       = "2-2048"
+  key_pair        = vkcs_compute_keypair.ssh_key.name
+  security_groups = [vkcs_networking_secgroup.secgroup.name]
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu.id
+    source_type           = "image"
+    volume_size           = 20
+    boot_index            = 0
+    destination_type      = "volume"
+    delete_on_termination = true
+  }
+
+  network {
+    uuid = vkcs_networking_network.network.id
+  }
+
+  depends_on = [vkcs_networking_router_interface.router_interface]
+}
+
+#Виртуальная машина Интернет-магазин
+resource "vkcs_compute_instance" "online_store" {
+  name            = "online-store"
+  flavor_id       = "2-2048"
+  key_pair        = vkcs_compute_keypair.ssh_key.name
+  security_groups = [vkcs_networking_secgroup.secgroup.name]
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu.id
+    source_type           = "image"
+    volume_size           = 20
+    boot_index            = 0
+    destination_type      = "volume"
+    delete_on_termination = true
+  }
+
+  network {
+    uuid = vkcs_networking_network.network.id
+  }
+
+  depends_on = [vkcs_networking_router_interface.router_interface]
+}
+
+#SSH ключ
+resource "vkcs_compute_keypair" "ssh_key" {
+  name       = "terraform-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+#Плавающий IP для CRM-сервера
+resource "vkcs_networking_floatingip" "crm_fip" {
+  pool = var.external_network_name
+}
+
+#Плавающий IP для Интернет-магазина
+resource "vkcs_networking_floatingip" "store_fip" {
+  pool = var.external_network_name
+}
+
+#Привязка плавающего IP к CRM-серверу
+resource "vkcs_compute_floatingip_associate" "crm_fip_assoc" {
+  floating_ip = vkcs_networking_floatingip.crm_fip.address
+  instance_id = vkcs_compute_instance.crm_server.id
+}
+
+#Привязка плавающего IP к Интернет-магазину
+resource "vkcs_compute_floatingip_associate" "store_fip_assoc" {
+  floating_ip = vkcs_networking_floatingip.store_fip.address
+  instance_id = vkcs_compute_instance.online_store.id
+}
+
+#Вывод публичных IP адресов
+output "crm_server_public_ip" {
+  value = vkcs_networking_floatingip.crm_fip.address
+}
+
+output "online_store_public_ip" {
+  value = vkcs_networking_floatingip.store_fip.address
+}
+
+#Обязательные переменные
+variable "external_network_id" {
+  type = string
+}
+
+variable "external_network_name" {
+  type = string
+}

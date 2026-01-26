@@ -1,0 +1,140 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Source для получения образа Ubuntu 22.04
+data "twc_os" "ubuntu" {
+  name    = "ubuntu"
+  version = "22.04"
+}
+
+# Чтение публичного SSH-ключа
+locals {
+  ssh_public_key = file(pathexpand("~/.ssh/id_rsa.pub"))
+}
+
+# SSH-ключ для доступа к серверам
+resource "twc_ssh_key" "main" {
+  name = "main-ssh-key"
+  body = local.ssh_public_key
+}
+
+# Общая приватная сеть
+resource "twc_vpc" "main" {
+  name        = "main-network"
+  description = "Main network for servers"
+}
+
+# Подсеть
+resource "twc_subnet" "main" {
+  vpc_id      = twc_vpc.main.id
+  cidr_block  = "10.0.0.0/24"
+  description = "Main subnet"
+}
+
+# Security Group с правилами файрвола
+resource "twc_firewall" "main" {
+  name        = "main-firewall"
+  description = "Allow SSH, HTTP, HTTPS inbound and all outbound"
+}
+
+# Правило для SSH (порт 22)
+resource "twc_firewall_rule" "ssh" {
+  firewall_id = twc_firewall.main.id
+  direction   = "ingress"
+  protocol    = "tcp"
+  port        = 22
+  cidr        = "0.0.0.0/0"
+}
+
+# Правило для HTTP (порт 80)
+resource "twc_firewall_rule" "http" {
+  firewall_id = twc_firewall.main.id
+  direction   = "ingress"
+  protocol    = "tcp"
+  port        = 80
+  cidr        = "0.0.0.0/0"
+}
+
+# Правило для HTTPS (порт 443)
+resource "twc_firewall_rule" "https" {
+  firewall_id = twc_firewall.main.id
+  direction   = "ingress"
+  protocol    = "tcp"
+  port        = 443
+  cidr        = "0.0.0.0/0"
+}
+
+# Правило для исходящего трафика
+resource "twc_firewall_rule" "egress" {
+  firewall_id = twc_firewall.main.id
+  direction   = "egress"
+  protocol    = "any"
+  cidr        = "0.0.0.0/0"
+}
+
+# Виртуальная машина CRM-сервер
+resource "twc_server" "crm" {
+  name   = "crm-server"
+  os_id  = data.twc_os.ubuntu.id
+  preset = "cpu-2-ram-2"
+
+  ssh_keys_ids = [twc_ssh_key.main.id]
+
+  disk = 20480
+
+  main_ipv4 = "auto"
+
+  vpc_id = twc_vpc.main.id
+
+  cloud_init = ""
+}
+
+# Привязка файрвола к CRM-серверу
+resource "twc_server_firewall" "crm" {
+  server_id   = twc_server.crm.id
+  firewall_id = twc_firewall.main.id
+}
+
+# Виртуальная машина Интернет-магазин
+resource "twc_server" "shop" {
+  name   = "shop-server"
+  os_id  = data.twc_os.ubuntu.id
+  preset = "cpu-2-ram-2"
+
+  ssh_keys_ids = [twc_ssh_key.main.id]
+
+  disk = 20480
+
+  main_ipv4 = "auto"
+
+  vpc_id = twc_vpc.main.id
+
+  cloud_init = ""
+}
+
+# Привязка файрвола к серверу интернет-магазина
+resource "twc_server_firewall" "shop" {
+  server_id   = twc_server.shop.id
+  firewall_id = twc_firewall.main.id
+}
+
+# Output для публичного IP CRM-сервера
+output "crm_server_ip" {
+  description = "Public IP address of CRM server"
+  value       = twc_server.crm.main_ipv4
+}
+
+# Output для публичного IP сервера интернет-магазина
+output "shop_server_ip" {
+  description = "Public IP address of Shop server"
+  value       = twc_server.shop.main_ipv4
+}

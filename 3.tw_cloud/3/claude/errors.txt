@@ -1,0 +1,150 @@
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Invalid character
+
+  on main_1.tf line 13:
+  13: ```
+
+The "`" character is not valid. To create a multi-line string, use the
+"heredoc" syntax, like "<<EOT".
+
+Error: Argument or block definition required
+
+  on main_1.tf line 13:
+  13: ```
+
+An argument or block definition is required here.
+
+Error: Invalid character
+
+  on main_1.tf line 13:
+  13: ```
+
+The "`" character is not valid. To create a multi-line string, use the
+"heredoc" syntax, like "<<EOT".
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Invalid character
+
+  on main_2.tf line 13:
+  13: ```
+
+The "`" character is not valid. To create a multi-line string, use the
+"heredoc" syntax, like "<<EOT".
+
+Error: Argument or block definition required
+
+  on main_2.tf line 13:
+  13: ```
+
+An argument or block definition is required here.
+
+Error: Invalid character
+
+  on main_2.tf line 13:
+  13: ```
+
+The "`" character is not valid. To create a multi-line string, use the
+"heredoc" syntax, like "<<EOT".
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Invalid character
+
+  on main_3.tf line 13:
+  13: ```
+
+The "`" character is not valid. To create a multi-line string, use the
+"heredoc" syntax, like "<<EOT".
+
+Error: Argument or block definition required
+
+  on main_3.tf line 13:
+  13: ```
+
+An argument or block definition is required here.
+
+Error: Invalid character
+
+  on main_3.tf line 13:
+  13: ```
+
+The "`" character is not valid. To create a multi-line string, use the
+"heredoc" syntax, like "<<EOT".
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Invalid character
+
+  on main_4.tf line 13:
+  13: ```
+
+The "`" character is not valid. To create a multi-line string, use the
+"heredoc" syntax, like "<<EOT".
+
+Error: Argument or block definition required
+
+  on main_4.tf line 13:
+  13: ```
+
+An argument or block definition is required here.
+
+Error: Invalid character
+
+  on main_4.tf line 13:
+  13: ```
+
+The "`" character is not valid. To create a multi-line string, use the
+"heredoc" syntax, like "<<EOT".
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Invalid character
+
+  on main_5.tf line 13:
+  13: ```
+
+The "`" character is not valid. To create a multi-line string, use the
+"heredoc" syntax, like "<<EOT".
+
+Error: Argument or block definition required
+
+  on main_5.tf line 13:
+  13: ```
+
+An argument or block definition is required here.
+
+Error: Invalid character
+
+  on main_5.tf line 13:
+  13: ```
+
+The "`" character is not valid. To create a multi-line string, use the
+"heredoc" syntax, like "<<EOT".

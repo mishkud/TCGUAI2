@@ -1,0 +1,37 @@
+
+Error: Unsupported argument
+
+  on main_1.tf line 48, in resource "vkcs_networking_subnet" "subnet":
+  48:   ip_version = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Unsupported argument
+
+  on main_3.tf line 55, in resource "vkcs_networking_subnet" "subnet":
+  55:   ip_version      = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Duplicate required providers configuration
+
+  on main_4.tf line 27, in terraform:
+  27:   required_providers {
+
+A module may have only one required providers configuration. The required
+providers were previously configured at main_4.tf:2,5-23.
+
+Error: Duplicate required providers configuration
+
+  on main_4.tf line 27, in terraform:
+  27:   required_providers {
+
+A module may have only one required providers configuration. The required
+providers were previously configured at main_4.tf:2,5-23.

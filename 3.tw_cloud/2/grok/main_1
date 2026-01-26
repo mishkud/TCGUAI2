@@ -1,0 +1,110 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# SSH Key
+resource "timeweb-cloud_ssh_key" "default" {
+  name       = "default"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Image
+data "timeweb-cloud_image" "ubuntu_22_04" {
+  name = "Ubuntu 22.04 LTS"
+}
+
+# Security Group
+resource "timeweb-cloud_security_group" "common" {
+  name        = "common"
+  description = "Common security group"
+}
+
+# Security Group Rules Ingress
+resource "timeweb-cloud_security_group_rule" "ssh" {
+  security_group_id = timeweb-cloud_security_group.common.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port              = "22"
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
+resource "timeweb-cloud_security_group_rule" "http" {
+  security_group_id = timeweb-cloud_security_group.common.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port              = "80"
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
+resource "timeweb-cloud_security_group_rule" "https" {
+  security_group_id = timeweb-cloud_security_group.common.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port              = "443"
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
+# Security Group Rules Egress
+resource "timeweb-cloud_security_group_rule" "egress_tcp" {
+  security_group_id = timeweb-cloud_security_group.common.id
+  direction         = "egress"
+  protocol          = "tcp"
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
+resource "timeweb-cloud_security_group_rule" "egress_udp" {
+  security_group_id = timeweb-cloud_security_group.common.id
+  direction         = "egress"
+  protocol          = "udp"
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
+resource "timeweb-cloud_security_group_rule" "egress_icmp" {
+  security_group_id = timeweb-cloud_security_group.common.id
+  direction         = "egress"
+  protocol          = "icmp"
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
+# CRM Server
+resource "timeweb-cloud_server" "crm" {
+  name                 = "crm-server"
+  image_id             = data.timeweb-cloud_image.ubuntu_22_04.id
+  ssh_keys_ids         = [timeweb-cloud_ssh_key.default.id]
+  security_group_ids   = [timeweb-cloud_security_group.common.id]
+  server_configuration {
+    cpu_number = 2
+    ram_amount = 2048
+    disk_size  = 20
+  }
+}
+
+# Shop Server
+resource "timeweb-cloud_server" "shop" {
+  name                 = "shop-server"
+  image_id             = data.timeweb-cloud_image.ubuntu_22_04.id
+  ssh_keys_ids         = [timeweb-cloud_ssh_key.default.id]
+  security_group_ids   = [timeweb-cloud_security_group.common.id]
+  server_configuration {
+    cpu_number = 2
+    ram_amount = 2048
+    disk_size  = 20
+  }
+}
+
+# Outputs
+output "crm_public_ip" {
+  value = timeweb-cloud_server.crm.public_ipv4
+}
+
+output "shop_public_ip" {
+  value = timeweb-cloud_server.shop.public_ipv4
+}

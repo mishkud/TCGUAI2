@@ -1,0 +1,107 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Sources
+data "timeweb_image" "ubuntu" {
+  os_type    = "ubuntu"
+  os_version = "22.04"
+}
+
+# SSH Key
+resource "timeweb_ssh_key" "my_key" {
+  name    = "my_ssh_key"
+  key     = file("~/.ssh/id_rsa.pub")
+}
+
+# Network and Subnet
+resource "timeweb_network" "shared_network" {
+  name = "shared_network"
+}
+
+resource "timeweb_subnet" "shared_subnet" {
+  name      = "shared_subnet"
+  network_id = timeweb_network.shared_network.id
+}
+
+# Security Group
+resource "timeweb_firewall" "allow_basic" {
+  name = "allow_basic"
+
+  rule {
+    direction = "ingress"
+    protocol  = "tcp"
+    port      = "22"
+    cidr      = "0.0.0.0/0"
+  }
+
+  rule {
+    direction = "ingress"
+    protocol  = "tcp"
+    port      = "80"
+    cidr      = "0.0.0.0/0"
+  }
+
+  rule {
+    direction = "ingress"
+    protocol  = "tcp"
+    port      = "443"
+    cidr      = "0.0.0.0/0"
+  }
+
+  rule {
+    direction = "egress"
+    protocol  = "all"
+    cidr      = "0.0.0.0/0"
+  }
+}
+
+# Virtual Machines
+resource "timeweb_server" "crm_server" {
+  name             = "crm-server"
+  cpu              = 2
+  ram              = 2
+  disk_size        = 20
+  image_id         = data.timeweb_image.ubuntu.id
+  key_ids          = [timeweb_ssh_key.my_key.id]
+  security_group_ids = [timeweb_firewall.allow_basic.id]
+
+  network_interface {
+    network_id = timeweb_network.shared_network.id
+    subnet_id  = timeweb_subnet.shared_subnet.id
+    is_public  = true
+  }
+}
+
+resource "timeweb_server" "online_store" {
+  name             = "online-store"
+  cpu              = 2
+  ram              = 2
+  disk_size        = 20
+  image_id         = data.timeweb_image.ubuntu.id
+  key_ids          = [timeweb_ssh_key.my_key.id]
+  security_group_ids = [timeweb_firewall.allow_basic.id]
+
+  network_interface {
+    network_id = timeweb_network.shared_network.id
+    subnet_id  = timeweb_subnet.shared_subnet.id
+    is_public  = true
+  }
+}
+
+# Outputs
+output "crm_server_ip" {
+  value = timeweb_server.crm_server.network_interface.0.ip_address
+}
+
+output "online_store_ip" {
+  value = timeweb_server.online_store.network_interface.0.ip_address
+}

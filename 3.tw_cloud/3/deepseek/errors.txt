@@ -1,0 +1,254 @@
+
+Error: Missing required argument
+
+  on main_1.tf line 20, in resource "twc_ssh_key" "main_key":
+  20: resource "twc_ssh_key" "main_key" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_1.tf line 22, in resource "twc_ssh_key" "main_key":
+  22:   public_key = file("~/.ssh/id_rsa.pub")
+
+An argument named "public_key" is not expected here.
+
+Error: Missing required argument
+
+  on main_1.tf line 26, in resource "twc_vpc" "main_vpc":
+  26: resource "twc_vpc" "main_vpc" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_1.tf line 26, in resource "twc_vpc" "main_vpc":
+  26: resource "twc_vpc" "main_vpc" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Invalid resource type
+
+  on main_1.tf line 32, in resource "twc_security_group" "base_sg":
+  32: resource "twc_security_group" "base_sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Unsupported block type
+
+  on main_2.tf line 19, in data "twc_os" "ubuntu_2204":
+  19:   filter {
+
+Blocks of type "filter" are not expected here.
+
+Error: Missing required argument
+
+  on main_2.tf line 33, in resource "twc_vpc" "main_network":
+  33: resource "twc_vpc" "main_network" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_2.tf line 33, in resource "twc_vpc" "main_network":
+  33: resource "twc_vpc" "main_network" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Invalid resource type
+
+  on main_2.tf line 37, in resource "twc_vpc_subnet" "main_subnet":
+  37: resource "twc_vpc_subnet" "main_subnet" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_vpc_subnet".
+
+Error: Invalid resource type
+
+  on main_2.tf line 43, in resource "twc_security_group" "web_sg":
+  43: resource "twc_security_group" "web_sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Missing required argument
+
+  on main_3.tf line 38, in resource "twc_vpc" "main_vpc":
+  38: resource "twc_vpc" "main_vpc" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_3.tf line 38, in resource "twc_vpc" "main_vpc":
+  38: resource "twc_vpc" "main_vpc" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Invalid resource type
+
+  on main_3.tf line 44, in resource "twc_security_group" "default_sg":
+  44: resource "twc_security_group" "default_sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Unsupported argument
+
+  on main_3.tf line 87, in resource "twc_server" "crm_server":
+  87:   disk        = 20
+
+An argument named "disk" is not expected here.
+
+Error: Incorrect attribute value type
+
+  on main_3.tf line 88, in resource "twc_server" "crm_server":
+  88:   preset_id   = "vpc-s"
+
+Inappropriate value for attribute "preset_id": a number is required.
+
+Error: Unsupported block type
+
+  on main_3.tf line 90, in resource "twc_server" "crm_server":
+  90:   network {
+
+Blocks of type "network" are not expected here. Did you mean "networks"?
+
+Error: Unsupported attribute
+
+  on main_3.tf line 101, in resource "twc_server" "crm_server":
+ 101:     host        = self.network[0].ip
+
+This object has no argument, nested block, or exported attribute named
+"network". Did you mean "networks"?
+
+Error: Unsupported argument
+
+  on main_3.tf line 110, in resource "twc_server" "crm_server":
+ 110:   security_group_ids = [twc_security_group.default_sg.id]
+
+An argument named "security_group_ids" is not expected here.
+
+Error: Unsupported argument
+
+  on main_3.tf line 120, in resource "twc_server" "shop_server":
+ 120:   disk        = 20
+
+An argument named "disk" is not expected here.
+
+Error: Incorrect attribute value type
+
+  on main_3.tf line 121, in resource "twc_server" "shop_server":
+ 121:   preset_id   = "vpc-s"
+
+Inappropriate value for attribute "preset_id": a number is required.
+
+Error: Unsupported block type
+
+  on main_3.tf line 123, in resource "twc_server" "shop_server":
+ 123:   network {
+
+Blocks of type "network" are not expected here. Did you mean "networks"?
+
+Error: Unsupported attribute
+
+  on main_3.tf line 134, in resource "twc_server" "shop_server":
+ 134:     host        = self.network[0].ip
+
+This object has no argument, nested block, or exported attribute named
+"network". Did you mean "networks"?
+
+Error: Unsupported argument
+
+  on main_3.tf line 143, in resource "twc_server" "shop_server":
+ 143:   security_group_ids = [twc_security_group.default_sg.id]
+
+An argument named "security_group_ids" is not expected here.
+
+Error: Missing required argument
+
+  on main_4.tf line 32, in resource "twc_vpc" "main_vpc":
+  32: resource "twc_vpc" "main_vpc" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_4.tf line 32, in resource "twc_vpc" "main_vpc":
+  32: resource "twc_vpc" "main_vpc" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_4.tf line 34, in resource "twc_vpc" "main_vpc":
+  34:   subnet = "10.10.0.0/24"
+
+An argument named "subnet" is not expected here.
+
+Error: Invalid resource type
+
+  on main_4.tf line 38, in resource "twc_security_group" "base_sg":
+  38: resource "twc_security_group" "base_sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Unsupported block type
+
+  on main_4.tf line 83, in resource "twc_server" "crm_server":
+  83:   vpc {
+
+Blocks of type "vpc" are not expected here.
+
+Error: Unsupported block type
+
+  on main_4.tf line 88, in resource "twc_server" "crm_server":
+  88:   security_group {
+
+Blocks of type "security_group" are not expected here.
+
+Error: Unsupported block type
+
+  on main_4.tf line 102, in resource "twc_server" "shop_server":
+ 102:   vpc {
+
+Blocks of type "vpc" are not expected here.
+
+Error: Unsupported block type
+
+  on main_4.tf line 107, in resource "twc_server" "shop_server":
+ 107:   security_group {
+
+Blocks of type "security_group" are not expected here.
+
+Error: Missing required argument
+
+  on main_5.tf line 32, in resource "twc_ssh_key" "main_key":
+  32: resource "twc_ssh_key" "main_key" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_5.tf line 34, in resource "twc_ssh_key" "main_key":
+  34:   public_key = file(pathexpand(var.public_key_path))
+
+An argument named "public_key" is not expected here.
+
+Error: Invalid resource type
+
+  on main_5.tf line 38, in resource "twc_network" "main_network":
+  38: resource "twc_network" "main_network" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_network".
+
+Error: Invalid resource type
+
+  on main_5.tf line 47, in resource "twc_security_group" "base_sg":
+  47: resource "twc_security_group" "base_sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".

@@ -1,0 +1,45 @@
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Function calls not allowed
+
+  on main_1.tf line 40, in variable "ssh_public_key":
+  40:   default     = file("~/.ssh/id_rsa.pub")
+
+Functions may not be called here.
+
+Error: Function calls not allowed
+
+  on main_1.tf line 40, in variable "ssh_public_key":
+  40:   default     = file("~/.ssh/id_rsa.pub")
+
+Functions may not be called here.
+
+Error: Invalid resource type
+
+  on main_2.tf line 50, in resource "vkcs_compute_secgroup" "common_sg":
+  50: resource "vkcs_compute_secgroup" "common_sg" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_secgroup".
+
+Error: Invalid resource type
+
+  on main_3.tf line 136, in resource "vkcs_compute_floatingip" "crm_ip":
+ 136: resource "vkcs_compute_floatingip" "crm_ip" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_floatingip".
+
+Error: Invalid resource type
+
+  on main_3.tf line 140, in resource "vkcs_compute_floatingip" "shop_ip":
+ 140: resource "vkcs_compute_floatingip" "shop_ip" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_floatingip".

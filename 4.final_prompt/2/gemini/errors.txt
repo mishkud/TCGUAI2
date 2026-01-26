@@ -1,0 +1,14 @@
+
+Error: Invalid "path" attribute
+
+  on main_2.tf line 93, in resource "yandex_compute_instance" "crm_server":
+  93:     ssh-keys = "ubuntu:${file("${path.home}/.ssh/id_rsa.pub")}"
+
+The "path" object does not have an attribute named "home".
+
+Error: Invalid "path" attribute
+
+  on main_2.tf line 122, in resource "yandex_compute_instance" "internet_shop":
+ 122:     ssh-keys = "ubuntu:${file("${path.home}/.ssh/id_rsa.pub")}"
+
+The "path" object does not have an attribute named "home".

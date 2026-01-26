@@ -1,0 +1,174 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Данные для подключения к Timeweb Cloud
+variable "twc_token" {
+  description = "Timeweb Cloud API Token"
+  type        = string
+  sensitive   = true
+}
+
+variable "twc_account_id" {
+  description = "Timeweb Cloud Account ID"
+  type        = string
+  sensitive   = true
+}
+
+# Данные для SSH-доступа
+variable "ssh_public_key_path" {
+  description = "Path to the public SSH key"
+  type        = string
+  default     = "~/.ssh/id_rsa.pub"
+}
+
+# Регион размещения
+variable "region" {
+  description = "Region for resources"
+  type        = string
+  default     = "ru-1"
+}
+
+# Data Source для получения образа Ubuntu 22.04
+data "twc_os" "ubuntu_22_04" {
+  search = "ubuntu-22.04"
+}
+
+# Создание SSH ключа
+resource "twc_ssh_key" "main" {
+  name       = "main-ssh-key"
+  body       = file(pathexpand(var.ssh_public_key_path))
+  is_default = true
+}
+
+# Создание сети
+resource "twc_network" "main" {
+  name        = "main-network"
+  description = "Основная сеть для ВМ"
+  is_default  = true
+}
+
+# Создание подсети
+resource "twc_subnet" "main" {
+  network_id   = twc_network.main.id
+  name         = "main-subnet"
+  desc         = "Основная подсеть"
+  cidr         = "192.168.1.0/24"
+  ip_version   = "v4"
+  dhcp_enabled = true
+}
+
+# Создание Security Group
+resource "twc_security_group" "main" {
+  name        = "main-sg"
+  description = "Основная Security Group"
+}
+
+# Правила Security Group для входящего трафика
+resource "twc_security_group_rule" "ssh" {
+  security_group_id = twc_security_group.main.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  cidr              = "0.0.0.0/0"
+  port_range_min    = 22
+  port_range_max    = 22
+  description       = "SSH access"
+}
+
+resource "twc_security_group_rule" "http" {
+  security_group_id = twc_security_group.main.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  cidr              = "0.0.0.0/0"
+  port_range_min    = 80
+  port_range_max    = 80
+  description       = "HTTP access"
+}
+
+resource "twc_security_group_rule" "https" {
+  security_group_id = twc_security_group.main.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  cidr              = "0.0.0.0/0"
+  port_range_min    = 443
+  port_range_max    = 443
+  description       = "HTTPS access"
+}
+
+# Правило Security Group для исходящего трафика
+resource "twc_security_group_rule" "egress_all" {
+  security_group_id = twc_security_group.main.id
+  direction         = "egress"
+  protocol          = "any"
+  cidr              = "0.0.0.0/0"
+  description       = "Allow all outbound traffic"
+}
+
+# Создание ВМ CRM-сервер
+resource "twc_server" "crm" {
+  name        = "crm-server"
+  desc        = "CRM сервер"
+  os_id       = data.twc_os.ubuntu_22_04.id
+  preset_id   = 712
+  zone        = var.region
+  ssh_keys_ids = [twc_ssh_key.main.id]
+  
+  network {
+    network_id = twc_network.main.id
+    ip         = "192.168.1.10"
+  }
+  
+  security_group = [twc_security_group.main.id]
+  
+  disk {
+    size = 20
+  }
+  
+  connection {
+    type = "public"
+  }
+}
+
+# Создание ВМ Интернет-магазин
+resource "twc_server" "shop" {
+  name        = "internet-shop"
+  desc        = "Сервер интернет-магазина"
+  os_id       = data.twc_os.ubuntu_22_04.id
+  preset_id   = 712
+  zone        = var.region
+  ssh_keys_ids = [twc_ssh_key.main.id]
+  
+  network {
+    network_id = twc_network.main.id
+    ip         = "192.168.1.20"
+  }
+  
+  security_group = [twc_security_group.main.id]
+  
+  disk {
+    size = 20
+  }
+  
+  connection {
+    type = "public"
+  }
+}
+
+# Outputs для публичных IP адресов
+output "crm_server_public_ip" {
+  value = twc_server.crm.public_ip
+  description = "Public IP адрес CRM сервера"
+}
+
+output "shop_server_public_ip" {
+  value = twc_server.shop.public_ip
+  description = "Public IP адрес сервера интернет-магазина"
+}

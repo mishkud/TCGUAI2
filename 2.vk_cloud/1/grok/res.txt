@@ -1,0 +1,71 @@
+main_1.tf
+
+Warning: Argument is deprecated
+
+  with vkcs_networking_secgroup_rule.allow_ssh,
+  on main_1.tf line 55, in resource "vkcs_networking_secgroup_rule" "allow_ssh":
+  55:   ethertype         = "IPv4"
+
+Only IPv4 can be used as ethertype. This argument is deprecated, please do
+not use it.
+
+(and 3 more similar warnings elsewhere)
+
+Warning: Deprecated attribute
+
+  on main_1.tf line 113, in resource "vkcs_compute_instance" "crm":
+ 113:     ignore_changes = [security_groups]
+
+The attribute "security_groups" is deprecated. Refer to the provider
+documentation for details.
+
+(and one more similar warning elsewhere)
+Warning: terraform validate failed for main_1.tf
+
+main_2.tf
+
+Warning: Argument is deprecated
+
+  with vkcs_networking_secgroup_rule.ssh,
+  on main_2.tf line 44, in resource "vkcs_networking_secgroup_rule" "ssh":
+  44:   ethertype         = "IPv4"
+
+Only IPv4 can be used as ethertype. This argument is deprecated, please do
+not use it.
+
+(and 3 more similar warnings elsewhere)
+Success! The configuration is valid, but there were some validation warnings
+as shown above.
+
+main_3.tf
+
+Warning: Argument is deprecated
+
+  with vkcs_networking_secgroup_rule.inbound_ssh,
+  on main_3.tf line 62, in resource "vkcs_networking_secgroup_rule" "inbound_ssh":
+  62:   ethertype         = "IPv4"
+
+Only IPv4 can be used as ethertype. This argument is deprecated, please do
+not use it.
+
+(and 3 more similar warnings elsewhere)
+Success! The configuration is valid, but there were some validation warnings
+as shown above.
+
+main_4.tf
+
+Warning: Argument is deprecated
+
+  with vkcs_networking_secgroup_rule.allow_ssh,
+  on main_4.tf line 45, in resource "vkcs_networking_secgroup_rule" "allow_ssh":
+  45:   ethertype         = "IPv4"
+
+Only IPv4 can be used as ethertype. This argument is deprecated, please do
+not use it.
+
+(and 3 more similar warnings elsewhere)
+Warning: terraform validate failed for main_4.tf
+
+main_5.tf
+Error: failed to install provider
+

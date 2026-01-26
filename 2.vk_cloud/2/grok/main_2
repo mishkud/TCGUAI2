@@ -1,0 +1,162 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+# Data Sources
+data "vkcs_images_image" "ubuntu" {
+  name        = "Ubuntu-22.04-Standard"
+  most_recent = true
+}
+
+# Network Resources
+resource "vkcs_networking_network" "shared_net" {
+  name         = "shared-network"
+  admin_state_up = true
+}
+
+resource "vkcs_networking_subnet" "shared_subnet" {
+  name            = "shared-subnet"
+  network_id      = vkcs_networking_network.shared_net.id
+  cidr            = "10.0.0.0/24"
+  ip_version      = 4
+  allocation_pools {
+    start = "10.0.0.2"
+    end   = "10.0.0.254"
+  }
+}
+
+# Security Group Resources
+resource "vkcs_networking_secgroup" "sg" {
+  name        = "allow-web-ssh"
+  description = "Allow inbound SSH and web traffic"
+}
+
+resource "vkcs_networking_secgroup_rule" "ssh" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_max    = 22
+  port_range_min    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.sg.id
+}
+
+resource "vkcs_networking_secgroup_rule" "http" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_max    = 80
+  port_range_min    = 80
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.sg.id
+}
+
+resource "vkcs_networking_secgroup_rule" "https" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_max    = 443
+  port_range_min    = 443
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.sg.id
+}
+
+resource "vkcs_networking_secgroup_rule" "egress" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  security_group_id = vkcs_networking_secgroup.sg.id
+}
+
+# Keypair Resource
+resource "vkcs_compute_keypair" "ssh_key" {
+  name       = "my-keypair"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Compute Instances
+resource "vkcs_compute_instance" "crm_server" {
+  name            = "crm-server"
+  image_id        = data.vkcs_images_image.ubuntu.id
+  flavor_name     = "STD2-2-2"
+  key_pair        = vkcs_compute_keypair.ssh_key.name
+  security_groups = [vkcs_networking_secgroup.sg.name]
+
+  network {
+    uuid = vkcs_networking_network.shared_net.id
+  }
+
+  block_device {
+    uuid             = data.vkcs_images_image.ubuntu.id
+    source_type      = "image"
+    destination_type = "volume"
+    volume_size      = 20
+  }
+}
+
+resource "vkcs_compute_instance" "ecommerce_server" {
+  name            = "ecommerce-server"
+  image_id        = data.vkcs_images_image.ubuntu.id
+  flavor_name     = "STD2-2-2"
+  key_pair        = vkcs_compute_keypair.ssh_key.name
+  security_groups = [vkcs_networking_secgroup.sg.name]
+
+  network {
+    uuid = vkcs_networking_network.shared_net.id
+  }
+
+  block_device {
+    uuid             = data.vkcs_images_image.ubuntu.id
+    source_type      = "image"
+    destination_type = "volume"
+    volume_size      = 20
+  }
+}
+
+# Floating IPs
+resource "vkcs_compute_floatingip" "crm_fip" {
+  pool = "external-network"
+}
+
+resource "vkcs_compute_floatingip" "ecommerce_fip" {
+  pool = "external-network"
+}
+
+resource "vkcs_compute_floatingip_associate" "crm_assoc" {
+  floating_ip = vkcs_compute_floatingip.crm_fip.address
+  instance_id = vkcs_compute_instance.crm_server.id
+}
+
+resource "vkcs_compute_floatingip_associate" "ecommerce_assoc" {
+  floating_ip = vkcs_compute_floatingip.ecommerce_fip.address
+  instance_id = vkcs_compute_instance.ecommerce_server.id
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  value = vkcs_compute_floatingip.crm_fip.address
+}
+
+output "ecommerce_server_public_ip" {
+  value = vkcs_compute_floatingip.ecommerce_fip.address
+}

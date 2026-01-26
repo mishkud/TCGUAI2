@@ -1,0 +1,155 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+# Получение данных об образе Ubuntu 22.04
+data "vkcs_images_image" "ubuntu" {
+  name        = "Ubuntu 22.04 LTS"
+  most_recent = true
+}
+
+# Создание сети
+resource "vkcs_networking_network" "main" {
+  name = "main-network"
+}
+
+# Создание подсети
+resource "vkcs_networking_subnet" "main" {
+  name       = "main-subnet"
+  network_id = vkcs_networking_network.main.id
+  cidr       = "192.168.100.0/24"
+}
+
+# Создание маршрутизатора
+resource "vkcs_networking_router" "main" {
+  name                = "main-router"
+  external_network_id = "external-network"
+}
+
+# Подключение маршрутизатора к подсети
+resource "vkcs_networking_router_interface" "main" {
+  router_id = vkcs_networking_router.main.id
+  subnet_id = vkcs_networking_subnet.main.id
+}
+
+# Создание группы безопасности
+resource "vkcs_networking_secgroup" "main" {
+  name = "main-sg"
+}
+
+# Правила группы безопасности: входящий трафик на порты 22, 80, 443
+resource "vkcs_networking_secgroup_rule" "ssh" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.main.id
+}
+
+resource "vkcs_networking_secgroup_rule" "http" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.main.id
+}
+
+resource "vkcs_networking_secgroup_rule" "https" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.main.id
+}
+
+# Правило группы безопасности: весь исходящий трафик
+resource "vkcs_networking_secgroup_rule" "egress" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.main.id
+}
+
+# ВМ: CRM-сервер
+resource "vkcs_compute_instance" "crm" {
+  name            = "crm-server"
+  flavor_id       = "2-2-20"
+  security_groups = [vkcs_networking_secgroup.main.name]
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu.id
+    source_type           = "image"
+    destination_type      = "volume"
+    boot_index            = 0
+    volume_size           = 20
+    delete_on_termination = true
+  }
+
+  network {
+    uuid = vkcs_networking_network.main.id
+  }
+
+  key_pair = "my-keypair"
+
+  depends_on = [vkcs_networking_router_interface.main]
+}
+
+# ВМ: Интернет-магазин
+resource "vkcs_compute_instance" "shop" {
+  name            = "internet-shop"
+  flavor_id       = "2-2-20"
+  security_groups = [vkcs_networking_secgroup.main.name]
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu.id
+    source_type           = "image"
+    destination_type      = "volume"
+    boot_index            = 0
+    volume_size           = 20
+    delete_on_termination = true
+  }
+
+  network {
+    uuid = vkcs_networking_network.main.id
+  }
+
+  key_pair = "my-keypair"
+
+  depends_on = [vkcs_networking_router_interface.main]
+}
+
+# Выходные данные: публичные IP-адреса ВМ
+output "crm_public_ip" {
+  value = vkcs_compute_instance.crm.access_ip_v4
+}
+
+output "shop_public_ip" {
+  value = vkcs_compute_instance.shop.access_ip_v4
+}

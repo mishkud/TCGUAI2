@@ -1,0 +1,151 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+terraform {
+  required_providers {
+    timeweb-cloud = {
+      source = "timeweb-cloud/timeweb-cloud"
+    }
+  }
+}
+
+# Получение ID образа Ubuntu 22.04
+data "timeweb-cloud_os" "ubuntu_2204" {
+  search = "ubuntu-22.04-x64"
+}
+
+# Получение ID тарифа
+data "timeweb-cloud_preset" "preset_2_2_20" {
+  filter {
+    key   = "price"
+    value = "0.01"
+  }
+  filter {
+    key   = "cpu"
+    value = "2"
+  }
+  filter {
+    key   = "ram"
+    value = "2"
+  }
+  filter {
+    key   = "disk"
+    value = "20"
+  }
+}
+
+# Общая сеть
+resource "timeweb-cloud_network" "main_network" {
+  name = "main-network"
+}
+
+# Общая подсеть
+resource "timeweb-cloud_subnet" "main_subnet" {
+  network_id = timeweb-cloud_network.main_network.id
+  prefix     = "192.168.1.0/24"
+}
+
+# Группа безопасности
+resource "timeweb-cloud_security_group" "base_sg" {
+  name = "base-sg"
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 22
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "SSH"
+  }
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 80
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "HTTP"
+  }
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 443
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "HTTPS"
+  }
+  rule {
+    direction    = "egress"
+    protocol     = "any"
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "Allow all outbound"
+  }
+}
+
+# Публичный ключ из файла
+locals {
+  ssh_public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Ключ для доступа к ВМ
+resource "timeweb-cloud_ssh_key" "main_key" {
+  name       = "main-key"
+  public_key = local.ssh_public_key
+}
+
+# Виртуальная машина CRM-сервер
+resource "timeweb-cloud_server" "crm_server" {
+  name       = "crm-server"
+  os_id      = data.timeweb-cloud_os.ubuntu_2204.id
+  preset_id  = data.timeweb-cloud_preset.preset_2_2_20.id
+
+  network {
+    network_id = timeweb-cloud_network.main_network.id
+    ip         = "192.168.1.10"
+  }
+
+  ssh_keys_ids = [timeweb-cloud_ssh_key.main_key.id]
+  security_group_ids = [timeweb-cloud_security_group.base_sg.id]
+
+  connection {
+    type     = "ssh"
+    user     = "root"
+    private_key = file("~/.ssh/id_rsa")
+    host     = self.public_ip.address
+  }
+}
+
+# Виртуальная машина Интернет-магазин
+resource "timeweb-cloud_server" "internet_shop" {
+  name       = "internet-shop"
+  os_id      = data.timeweb-cloud_os.ubuntu_2204.id
+  preset_id  = data.timeweb-cloud_preset.preset_2_2_20.id
+
+  network {
+    network_id = timeweb-cloud_network.main_network.id
+    ip         = "192.168.1.20"
+  }
+
+  ssh_keys_ids = [timeweb-cloud_ssh_key.main_key.id]
+  security_group_ids = [timeweb-cloud_security_group.base_sg.id]
+
+  connection {
+    type     = "ssh"
+    user     = "root"
+    private_key = file("~/.ssh/id_rsa")
+    host     = self.public_ip.address
+  }
+}
+
+# Outputs для публичных IP адресов
+output "crm_server_public_ip" {
+  value = timeweb-cloud_server.crm_server.public_ip.address
+}
+
+output "internet_shop_public_ip" {
+  value = timeweb-cloud_server.internet_shop.public_ip.address
+}

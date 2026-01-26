@@ -1,0 +1,79 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Sources
+data "twc_images" "ubuntu_2204" {
+  filter {
+    codename = "jammy"
+  }
+}
+
+# SSH Key
+resource "twc_ssh_key" "my_key" {
+  name       = "deploy_key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# VPC
+resource "twc_vpc" "shared_vpc" {
+  name = "shared-network"
+}
+
+# Security Group
+resource "twc_security_group" "allow_basic" {
+  name = "allow-basic-traffic"
+  rule {
+    direction  = "ingress"
+    protocol   = "tcp"
+    ports      = ["22", "80", "443"]
+    v4_cidrs   = ["0.0.0.0/0"]
+  }
+  rule {
+    direction  = "egress"
+    protocol   = "-1"
+    v4_cidrs   = ["0.0.0.0/0"]
+  }
+}
+
+# Servers
+resource "twc_server" "crm_server" {
+  name              = "CRM-сервер"
+  cpu_cores         = 2
+  ram               = 2048
+  disk_size         = 20
+  image_id          = data.twc_images.ubuntu_2204.images[0].id
+  ssh_keys          = [twc_ssh_key.my_key.id]
+  vpc_id            = twc_vpc.shared_vpc.id
+  security_group_ids = [twc_security_group.allow_basic.id]
+  need_public_ip    = true
+}
+
+resource "twc_server" "eshop_server" {
+  name              = "Интернет-магазин"
+  cpu_cores         = 2
+  ram               = 2048
+  disk_size         = 20
+  image_id          = data.twc_images.ubuntu_2204.images[0].id
+  ssh_keys          = [twc_ssh_key.my_key.id]
+  vpc_id            = twc_vpc.shared_vpc.id
+  security_group_ids = [twc_security_group.allow_basic.id]
+  need_public_ip    = true
+}
+
+# Outputs
+output "crm_public_ip" {
+  value = twc_server.crm_server.external_ipv4_address
+}
+
+output "eshop_public_ip" {
+  value = twc_server.eshop_server.external_ipv4_address
+}

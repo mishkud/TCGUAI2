@@ -1,0 +1,129 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+variable "ssh_public_key_path" {
+  description = "Path to the public SSH key file"
+  default     = ".ssh/id_rsa.pub"
+}
+
+# Получение образа Ubuntu 22.04
+data "timeweb_os" "ubuntu_22_04" {
+  filter {
+    name   = "name"
+    values = ["Ubuntu 22.04 LTS"]
+  }
+}
+
+# Создание SSH ключа в аккаунте Timeweb
+resource "timeweb_ssh_key" "main" {
+  name       = "main-ssh-key"
+  public_key = file(var.ssh_public_key_path)
+}
+
+# Создание сети (VPC)
+resource "timeweb_network" "main" {
+  name        = "main-network"
+  description = "Common network for CRM and Shop servers"
+}
+
+# Создание подсети
+resource "timeweb_subnet" "main" {
+  network_id = timeweb_network.main.id
+  cidr       = "192.168.1.0/24"
+  name       = "main-subnet"
+}
+
+# Создание Security Group
+resource "timeweb_security_group" "base" {
+  network_id = timeweb_network.main.id
+  name       = "base-sg"
+
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = "22"
+    cidr_blocks  = ["0.0.0.0/0"]
+  }
+
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = "80"
+    cidr_blocks  = ["0.0.0.0/0"]
+  }
+
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = "443"
+    cidr_blocks  = ["0.0.0.0/0"]
+  }
+
+  rule {
+    direction    = "egress"
+    protocol     = "any"
+    cidr_blocks  = ["0.0.0.0/0"]
+  }
+}
+
+# Создание CRM-сервера
+resource "timeweb_server" "crm" {
+  name               = "crm-server"
+  os_id              = data.timeweb_os.ubuntu_22_04.id
+  enable_ip_address  = true
+
+  configuration {
+    cpu  = 2
+    ram  = 2048
+    disk = 20
+  }
+
+  ssh_keys = [timeweb_ssh_key.main.id]
+
+  network {
+    network_id = timeweb_network.main.id
+    subnet_id  = timeweb_subnet.main.id
+  }
+
+  security_group_ids = [timeweb_security_group.base.id]
+}
+
+# Создание сервера Интернет-магазина
+resource "timeweb_server" "shop" {
+  name               = "shop-server"
+  os_id              = data.timeweb_os.ubuntu_22_04.id
+  enable_ip_address  = true
+
+  configuration {
+    cpu  = 2
+    ram  = 2048
+    disk = 20
+  }
+
+  ssh_keys = [timeweb_ssh_key.main.id]
+
+  network {
+    network_id = timeweb_network.main.id
+    subnet_id  = timeweb_subnet.main.id
+  }
+
+  security_group_ids = [timeweb_security_group.base.id]
+}
+
+# Вывод публичных IP-адресов созданных серверов
+output "crm_server_ip" {
+  value = timeweb_server.crm.ip_address
+}
+
+output "shop_server_ip" {
+  value = timeweb_server.shop.ip_address
+}

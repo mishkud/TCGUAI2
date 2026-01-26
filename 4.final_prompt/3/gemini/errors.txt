@@ -1,0 +1,49 @@
+
+Error: Unsupported argument
+
+  on main_4.tf line 39, in data "yandex_compute_image" "ubuntu_2204":
+  39:   cloud_id  = var.cloud_id
+
+An argument named "cloud_id" is not expected here.
+
+Error: Missing required argument
+
+  on main_5.tf line 23, in resource "yandex_vpc_subnet" "main_subnet":
+  23: resource "yandex_vpc_subnet" "main_subnet" {
+
+The argument "v4_cidr_blocks" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_5.tf line 27, in resource "yandex_vpc_subnet" "main_subnet":
+  27:   v4_cidrs       = ["192.168.10.0/24"]
+
+An argument named "v4_cidrs" is not expected here.
+
+Error: Unsupported argument
+
+  on main_5.tf line 40, in resource "yandex_vpc_security_group" "default_sg":
+  40:     v4_cidrs       = ["0.0.0.0/0"]
+
+An argument named "v4_cidrs" is not expected here.
+
+Error: Unsupported argument
+
+  on main_5.tf line 47, in resource "yandex_vpc_security_group" "default_sg":
+  47:     v4_cidrs       = ["0.0.0.0/0"]
+
+An argument named "v4_cidrs" is not expected here.
+
+Error: Unsupported argument
+
+  on main_5.tf line 54, in resource "yandex_vpc_security_group" "default_sg":
+  54:     v4_cidrs       = ["0.0.0.0/0"]
+
+An argument named "v4_cidrs" is not expected here.
+
+Error: Unsupported argument
+
+  on main_5.tf line 60, in resource "yandex_vpc_security_group" "default_sg":
+  60:     v4_cidrs       = ["0.0.0.0/0"]
+
+An argument named "v4_cidrs" is not expected here.

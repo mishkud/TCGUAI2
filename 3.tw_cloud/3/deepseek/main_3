@@ -1,0 +1,155 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Общая конфигурация и переменные
+variable "ssh_public_key_path" {
+  description = "Путь к файлу публичного SSH ключа"
+  default     = "~/.ssh/id_rsa.pub"
+}
+
+variable "ssh_private_key_path" {
+  description = "Путь к файлу приватного SSH ключа"
+  default     = "~/.ssh/id_rsa"
+}
+
+# Получение ID образа Ubuntu 22.04 LTS
+data "twc_os" "ubuntu_2204" {
+  name    = "ubuntu"
+  version = "22.04"
+}
+
+# Генерация SSH ключа из файла
+resource "twc_ssh_key" "default_key" {
+  name       = "default-ssh-key"
+  body       = file(pathexpand(var.ssh_public_key_path))
+  is_default = true
+}
+
+# Сеть VPC
+resource "twc_vpc" "main_vpc" {
+  name        = "main-vpc"
+  description = "Основная VPC для серверов"
+}
+
+# Группа безопасности
+resource "twc_security_group" "default_sg" {
+  name        = "default-security-group"
+  description = "Базовая группа безопасности"
+
+  rule {
+    description = "Allow SSH"
+    direction   = "ingress"
+    protocol    = "tcp"
+    port        = 22
+    cidr        = "0.0.0.0/0"
+  }
+
+  rule {
+    description = "Allow HTTP"
+    direction   = "ingress"
+    protocol    = "tcp"
+    port        = 80
+    cidr        = "0.0.0.0/0"
+  }
+
+  rule {
+    description = "Allow HTTPS"
+    direction   = "ingress"
+    protocol    = "tcp"
+    port        = 443
+    cidr        = "0.0.0.0/0"
+  }
+
+  rule {
+    description = "Allow all outbound"
+    direction   = "egress"
+    protocol    = "any"
+    cidr        = "0.0.0.0/0"
+  }
+}
+
+# CRM сервер
+resource "twc_server" "crm_server" {
+  name   = "crm-server"
+  os_id  = data.twc_os.ubuntu_2204.id
+
+  cpu         = 2
+  ram         = 2048
+  disk        = 20
+  preset_id   = "vpc-s"
+
+  network {
+    type      = "vpc"
+    vpc_id    = twc_vpc.main_vpc.id
+  }
+
+  ssh_keys_ids = [twc_ssh_key.default_key.id]
+
+  connection {
+    type        = "ssh"
+    user        = "root"
+    private_key = file(pathexpand(var.ssh_private_key_path))
+    host        = self.network[0].ip
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "echo 'CRM server is ready'"
+    ]
+  }
+
+  security_group_ids = [twc_security_group.default_sg.id]
+}
+
+# Интернет-магазин сервер
+resource "twc_server" "shop_server" {
+  name   = "shop-server"
+  os_id  = data.twc_os.ubuntu_2204.id
+
+  cpu         = 2
+  ram         = 2048
+  disk        = 20
+  preset_id   = "vpc-s"
+
+  network {
+    type      = "vpc"
+    vpc_id    = twc_vpc.main_vpc.id
+  }
+
+  ssh_keys_ids = [twc_ssh_key.default_key.id]
+
+  connection {
+    type        = "ssh"
+    user        = "root"
+    private_key = file(pathexpand(var.ssh_private_key_path))
+    host        = self.network[0].ip
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "echo 'Shop server is ready'"
+    ]
+  }
+
+  security_group_ids = [twc_security_group.default_sg.id]
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  description = "Публичный IP адрес CRM сервера"
+  value       = twc_server.crm_server.network[0].ip
+}
+
+output "shop_server_public_ip" {
+  description = "Публичный IP адрес сервера интернет-магазина"
+  value       = twc_server.shop_server.network[0].ip
+}

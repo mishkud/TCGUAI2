@@ -1,0 +1,119 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# SSH Key
+resource "twc_ssh_key" "default" {
+  name       = "my-default-ssh-key"
+  public_key = file(pathexpand("~/.ssh/id_rsa.pub"))
+}
+
+# Data Source for Ubuntu 22.04 LTS Image
+data "twc_image" "ubuntu_22_04" {
+  name = "Ubuntu 22.04 LTS"
+}
+
+# Virtual Private Cloud (VPC)
+resource "twc_vpc" "main_vpc" {
+  name   = "production-vpc"
+  region = "spb" # Санкт-Петербург, можно изменить на msk, kzn и т.д.
+}
+
+# Subnet for VPC
+resource "twc_subnet" "main_subnet" {
+  name    = "production-subnet"
+  vpc_id  = twc_vpc.main_vpc.id
+  cidr    = "192.168.1.0/24"
+}
+
+# Security Group
+resource "twc_security_group" "web_access" {
+  name        = "default-web-access"
+  description = "Allows SSH, HTTP, HTTPS inbound and all outbound traffic."
+  vpc_id      = twc_vpc.main_vpc.id
+
+  # Ingress Rule for SSH (Port 22 TCP)
+  ingress {
+    protocol   = "tcp"
+    port_min   = 22
+    port_max   = 22
+    cidr_block = "0.0.0.0/0" # Доступ отовсюду, можно сузить до конкретного IP
+  }
+
+  # Ingress Rule for HTTP (Port 80 TCP)
+  ingress {
+    protocol   = "tcp"
+    port_min   = 80
+    port_max   = 80
+    cidr_block = "0.0.0.0/0"
+  }
+
+  # Ingress Rule for HTTPS (Port 443 TCP)
+  ingress {
+    protocol   = "tcp"
+    port_min   = 443
+    port_max   = 443
+    cidr_block = "0.0.0.0/0"
+  }
+
+  # Egress Rule (Allow all outbound traffic)
+  egress {
+    protocol   = "all"
+    cidr_block = "0.0.0.0/0"
+  }
+}
+
+# CRM-сервер
+resource "twc_server" "crm_server" {
+  name        = "crm-server"
+  image_id    = data.twc_image.ubuntu_22_04.id
+  cpu         = 2
+  ram         = 2
+  disk        = 20
+  location    = "spb" # Должен совпадать с регионом VPC
+  ssh_key_ids = [twc_ssh_key.default.id]
+  
+  network_interface {
+    ip_type   = "public"
+    subnet_id = twc_subnet.main_subnet.id
+  }
+
+  security_group_ids = [twc_security_group.web_access.id]
+}
+
+# Интернет-магазин
+resource "twc_server" "e_commerce_server" {
+  name        = "e-commerce-server"
+  image_id    = data.twc_image.ubuntu_22_04.id
+  cpu         = 2
+  ram         = 2
+  disk        = 20
+  location    = "spb" # Должен совпадать с регионом VPC
+  ssh_key_ids = [twc_ssh_key.default.id]
+
+  network_interface {
+    ip_type   = "public"
+    subnet_id = twc_subnet.main_subnet.id
+  }
+
+  security_group_ids = [twc_security_group.web_access.id]
+}
+
+# Outputs для публичных IP адресов ВМ
+output "crm_server_public_ip" {
+  description = "Публичный IP-адрес CRM-сервера."
+  value       = twc_server.crm_server.network_interface[0].ip_public
+}
+
+output "e_commerce_server_public_ip" {
+  description = "Публичный IP-адрес сервера интернет-магазина."
+  value       = twc_server.e_commerce_server.network_interface[0].ip_public
+}

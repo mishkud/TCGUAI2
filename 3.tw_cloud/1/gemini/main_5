@@ -1,0 +1,129 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+variable "ssh_public_key_path" {
+  description = "Path to the public SSH key for authentication."
+  type        = string
+  default     = "~/.ssh/id_rsa.pub"
+}
+
+# Data Sources
+
+data "timeweb-cloud_image" "ubuntu_2204" {
+  name = "Ubuntu 22.04 LTS"
+}
+
+# SSH Key
+
+resource "timeweb-cloud_ssh_key" "main_ssh_key" {
+  name       = "my-terraform-key"
+  public_key = file(var.ssh_public_key_path)
+}
+
+# Network
+
+resource "timeweb-cloud_network" "main_network" {
+  name = "main-iac-network"
+}
+
+resource "timeweb-cloud_subnet" "main_subnet" {
+  name       = "main-iac-subnet"
+  network_id = timeweb-cloud_network.main_network.id
+  cidr       = "10.0.0.0/24"
+  region     = "spb"
+}
+
+# Security Groups
+
+resource "timeweb-cloud_security_group" "web_access_sg" {
+  name        = "web-access-sg"
+  description = "Allow SSH, HTTP, HTTPS inbound and all outbound"
+  region      = "spb"
+}
+
+resource "timeweb-cloud_security_group_rule" "inbound_ssh" {
+  security_group_id = timeweb-cloud_security_group.web_access_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  cidr_block        = "0.0.0.0/0"
+  description       = "Allow SSH from anywhere"
+}
+
+resource "timeweb-cloud_security_group_rule" "inbound_http" {
+  security_group_id = timeweb-cloud_security_group.web_access_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  cidr_block        = "0.0.0.0/0"
+  description       = "Allow HTTP from anywhere"
+}
+
+resource "timeweb-cloud_security_group_rule" "inbound_https" {
+  security_group_id = timeweb-cloud_security_group.web_access_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  cidr_block        = "0.0.0.0/0"
+  description       = "Allow HTTPS from anywhere"
+}
+
+resource "timeweb-cloud_security_group_rule" "outbound_all" {
+  security_group_id = timeweb-cloud_security_group.web_access_sg.id
+  direction         = "egress"
+  protocol          = "all"
+  cidr_block        = "0.0.0.0/0"
+  description       = "Allow all outbound traffic"
+}
+
+# Virtual Machines
+
+resource "timeweb-cloud_server" "crm_server" {
+  name               = "crm-server"
+  image_id           = data.timeweb-cloud_image.ubuntu_2204.id
+  cores              = 2
+  ram                = 2048 # 2GB RAM
+  disk               = 20    # 20GB SSD
+  public_ip          = true
+  ssh_key_ids        = [timeweb-cloud_ssh_key.main_ssh_key.id]
+  subnet_id          = timeweb-cloud_subnet.main_subnet.id
+  security_group_ids = [timeweb-cloud_security_group.web_access_sg.id]
+  region             = "spb"
+}
+
+resource "timeweb-cloud_server" "shop_server" {
+  name               = "internet-shop-server"
+  image_id           = data.timeweb-cloud_image.ubuntu_2204.id
+  cores              = 2
+  ram                = 2048 # 2GB RAM
+  disk               = 20    # 20GB SSD
+  public_ip          = true
+  ssh_key_ids        = [timeweb-cloud_ssh_key.main_ssh_key.id]
+  subnet_id          = timeweb-cloud_subnet.main_subnet.id
+  security_group_ids = [timeweb-cloud_security_group.web_access_sg.id]
+  region             = "spb"
+}
+
+# Outputs
+
+output "crm_server_public_ip" {
+  description = "The public IP address of the CRM server."
+  value       = timeweb-cloud_server.crm_server.public_ip_address
+}
+
+output "internet_shop_server_public_ip" {
+  description = "The public IP address of the Internet Shop server."
+  value       = timeweb-cloud_server.shop_server.public_ip_address
+}

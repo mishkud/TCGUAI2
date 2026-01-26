@@ -1,0 +1,122 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+data "timeweb_cloud_image" "ubuntu_22_04" {
+  name = "Ubuntu 22.04 LTS"
+}
+
+resource "timeweb_cloud_ssh_key" "my_ssh_key" {
+  name       = "my-default-ssh-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Общая сеть (VPC)
+resource "timeweb_cloud_vpc" "my_shared_vpc" {
+  name = "my-shared-vpc"
+}
+
+# Общая подсеть для ВМ
+resource "timeweb_cloud_vpc_subnet" "my_shared_subnet" {
+  vpc_id = timeweb_cloud_vpc.my_shared_vpc.id
+  name   = "my-shared-subnet"
+  cidr   = "10.0.0.0/24"
+}
+
+# Группа безопасности
+resource "timeweb_cloud_security_group" "web_servers_sg" {
+  name        = "web-servers-sg"
+  description = "Security group for web servers (SSH, HTTP, HTTPS)"
+}
+
+# Правило для входящего SSH (порт 22)
+resource "timeweb_cloud_security_group_rule" "ingress_ssh" {
+  security_group_id = timeweb_cloud_security_group.web_servers_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range        = "22"
+  ip_cidrs          = ["0.0.0.0/0"]
+  description       = "Allow SSH from anywhere"
+}
+
+# Правило для входящего HTTP (порт 80)
+resource "timeweb_cloud_security_group_rule" "ingress_http" {
+  security_group_id = timeweb_cloud_security_group.web_servers_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range        = "80"
+  ip_cidrs          = ["0.0.0.0/0"]
+  description       = "Allow HTTP from anywhere"
+}
+
+# Правило для входящего HTTPS (порт 443)
+resource "timeweb_cloud_security_group_rule" "ingress_https" {
+  security_group_id = timeweb_cloud_security_group.web_servers_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range        = "443"
+  ip_cidrs          = ["0.0.0.0/0"]
+  description       = "Allow HTTPS from anywhere"
+}
+
+# Правило для всего исходящего трафика
+resource "timeweb_cloud_security_group_rule" "egress_all" {
+  security_group_id = timeweb_cloud_security_group.web_servers_sg.id
+  direction         = "egress"
+  protocol          = "all"
+  port_range        = "1-65535"
+  ip_cidrs          = ["0.0.0.0/0"]
+  description       = "Allow all egress traffic"
+}
+
+# CRM-сервер
+resource "timeweb_cloud_server" "crm_server" {
+  name              = "crm-server"
+  image_id          = data.timeweb_cloud_image.ubuntu_22_04.id
+  cpu               = 2
+  ram               = 2048 # 2GB
+  disk              = 20   # 20GB SSD
+  ssh_key_ids       = [timeweb_cloud_ssh_key.my_ssh_key.id]
+  public_ip         = true
+  security_group_ids = [timeweb_cloud_security_group.web_servers_sg.id]
+
+  network_interface {
+    subnet_id = timeweb_cloud_vpc_subnet.my_shared_subnet.id
+  }
+}
+
+# Сервер интернет-магазина
+resource "timeweb_cloud_server" "shop_server" {
+  name              = "shop-server"
+  image_id          = data.timeweb_cloud_image.ubuntu_22_04.id
+  cpu               = 2
+  ram               = 2048 # 2GB
+  disk              = 20   # 20GB SSD
+  ssh_key_ids       = [timeweb_cloud_ssh_key.my_ssh_key.id]
+  public_ip         = true
+  security_group_ids = [timeweb_cloud_security_group.web_servers_sg.id]
+
+  network_interface {
+    subnet_id = timeweb_cloud_vpc_subnet.my_shared_subnet.id
+  }
+}
+
+# Вывод публичного IP CRM-сервера
+output "crm_server_public_ip" {
+  description = "Public IP address of the CRM Server"
+  value       = timeweb_cloud_server.crm_server.public_ip
+}
+
+# Вывод публичного IP сервера интернет-магазина
+output "shop_server_public_ip" {
+  description = "Public IP address of the Shop Server"
+  value       = timeweb_cloud_server.shop_server.public_ip
+}

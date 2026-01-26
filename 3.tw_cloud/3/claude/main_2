@@ -1,0 +1,136 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+```
+# Data Source для получения образа Ubuntu 22.04
+data "twc_os" "ubuntu" {
+  name    = "ubuntu"
+  version = "22.04"
+}
+
+# SSH ключ
+resource "twc_ssh_key" "main" {
+  name = "main-ssh-key"
+  body = file("~/.ssh/id_rsa.pub")
+}
+
+# VPC сеть
+resource "twc_vpc" "main" {
+  name        = "main-network"
+  description = "Main network for servers"
+}
+
+# Подсеть
+resource "twc_vpc_subnet" "main" {
+  vpc_id      = twc_vpc.main.id
+  cidr_block  = "10.0.0.0/24"
+  description = "Main subnet"
+}
+
+# Security Group
+resource "twc_firewall" "main" {
+  name = "main-firewall"
+
+  ingress {
+    protocol   = "tcp"
+    port       = 22
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    protocol   = "tcp"
+    port       = 80
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    protocol   = "tcp"
+    port       = 443
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    protocol   = "tcp"
+    port_range = "1-65535"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    protocol   = "udp"
+    port_range = "1-65535"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# Виртуальная машина CRM-сервер
+resource "twc_server" "crm" {
+  name   = "crm-server"
+  os_id  = data.twc_os.ubuntu.id
+  
+  preset_id = data.twc_configurator.crm.id
+
+  ssh_keys_ids = [twc_ssh_key.main.id]
+
+  vpc_id    = twc_vpc.main.id
+  subnet_id = twc_vpc_subnet.main.id
+
+  firewall_ids = [twc_firewall.main.id]
+}
+
+data "twc_configurator" "crm" {
+  location = "ru-1"
+  disk_type = "nvme"
+
+  filter {
+    cpu   = 2
+    ram   = 2048
+    disk  = 20480
+  }
+}
+
+# Виртуальная машина Интернет-магазин
+resource "twc_server" "shop" {
+  name   = "shop-server"
+  os_id  = data.twc_os.ubuntu.id
+  
+  preset_id = data.twc_configurator.shop.id
+
+  ssh_keys_ids = [twc_ssh_key.main.id]
+
+  vpc_id    = twc_vpc.main.id
+  subnet_id = twc_vpc_subnet.main.id
+
+  firewall_ids = [twc_firewall.main.id]
+}
+
+data "twc_configurator" "shop" {
+  location = "ru-1"
+  disk_type = "nvme"
+
+  filter {
+    cpu   = 2
+    ram   = 2048
+    disk  = 20480
+  }
+}
+
+# Outputs для публичных IP
+output "crm_server_public_ip" {
+  description = "Public IP address of CRM server"
+  value       = twc_server.crm.main_ipv4
+}
+
+output "shop_server_public_ip" {
+  description = "Public IP address of Shop server"
+  value       = twc_server.shop.main_ipv4
+}
+```

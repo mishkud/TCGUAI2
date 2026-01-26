@@ -1,0 +1,122 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+data "local_file" "ssh_public_key" {
+  filename = "~/.ssh/id_rsa.pub"
+}
+
+# Timeweb Cloud SSH Key Resource
+resource "twc_ssh_key" "default" {
+  name       = "my-ssh-key"
+  public_key = data.local_file.ssh_public_key.content
+}
+
+# Image Data Source
+data "twc_image" "ubuntu_22_04" {
+  name = "Ubuntu 22.04 LTS"
+}
+
+# Network
+resource "twc_vpc" "main_network" {
+  name = "main-vpc"
+}
+
+# Subnet
+resource "twc_vpc_subnet" "main_subnet" {
+  name       = "main-subnet"
+  vpc_id     = twc_vpc.main_network.id
+  cidr_block = "10.0.0.0/24"
+}
+
+# Security Group
+resource "twc_security_group" "web_ssh_sg" {
+  name        = "web-ssh-security-group"
+  description = "Allows SSH, HTTP, HTTPS inbound and all outbound"
+  vpc_id      = twc_vpc.main_network.id
+}
+
+resource "twc_security_group_rule" "inbound_ssh" {
+  security_group_id = twc_security_group.web_ssh_sg.id
+  direction         = "inbound"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  cidr_block        = "0.0.0.0/0"
+}
+
+resource "twc_security_group_rule" "inbound_http" {
+  security_group_id = twc_security_group.web_ssh_sg.id
+  direction         = "inbound"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  cidr_block        = "0.0.0.0/0"
+}
+
+resource "twc_security_group_rule" "inbound_https" {
+  security_group_id = twc_security_group.web_ssh_sg.id
+  direction         = "inbound"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  cidr_block        = "0.0.0.0/0"
+}
+
+resource "twc_security_group_rule" "outbound_all" {
+  security_group_id = twc_security_group.web_ssh_sg.id
+  direction         = "outbound"
+  protocol          = "any"
+  port_range_min    = 1
+  port_range_max    = 65535
+  cidr_block        = "0.0.0.0/0"
+}
+
+# CRM-сервер ВМ
+resource "twc_server" "crm_server" {
+  name        = "crm-server"
+  image_id    = data.twc_image.ubuntu_22_04.id
+  cpu_cores   = 2
+  ram         = 2048 # MB
+  disk_gb     = 20
+  public_ipv4 = true
+  ssh_key_ids = [twc_ssh_key.default.id]
+  network_interface {
+    vpc_subnet_id     = twc_vpc_subnet.main_subnet.id
+    security_group_ids = [twc_security_group.web_ssh_sg.id]
+  }
+}
+
+# Интернет-магазин ВМ
+resource "twc_server" "ecommerce_server" {
+  name        = "e-commerce-server"
+  image_id    = data.twc_image.ubuntu_22_04.id
+  cpu_cores   = 2
+  ram         = 2048 # MB
+  disk_gb     = 20
+  public_ipv4 = true
+  ssh_key_ids = [twc_ssh_key.default.id]
+  network_interface {
+    vpc_subnet_id     = twc_vpc_subnet.main_subnet.id
+    security_group_ids = [twc_security_group.web_ssh_sg.id]
+  }
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  description = "Public IP address of the CRM server"
+  value       = twc_server.crm_server.public_ipv4_address
+}
+
+output "ecommerce_server_public_ip" {
+  description = "Public IP address of the E-commerce server"
+  value       = twc_server.ecommerce_server.public_ipv4_address
+}

@@ -1,0 +1,65 @@
+
+Error: Missing required argument
+
+  on main_1.tf line 143, in resource "vkcs_networking_floatingip" "crm_fip":
+ 143: resource "vkcs_networking_floatingip" "crm_fip" {
+
+The argument "pool" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_1.tf line 151, in resource "vkcs_networking_floatingip" "shop_fip":
+ 151: resource "vkcs_networking_floatingip" "shop_fip" {
+
+The argument "pool" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_4.tf line 34, in resource "vkcs_networking_subnet" "subnet":
+  34:   ip_version = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Unsupported argument
+
+  on main_4.tf line 99, in resource "vkcs_compute_instance" "crm":
+  99:     subnet_id = vkcs_networking_subnet.subnet.id
+
+An argument named "subnet_id" is not expected here.
+
+Error: Unsupported argument
+
+  on main_4.tf line 121, in resource "vkcs_compute_instance" "shop":
+ 121:     subnet_id = vkcs_networking_subnet.subnet.id
+
+An argument named "subnet_id" is not expected here.
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Invalid character
+
+  on main_5.tf line 26:
+  26: ```hcl
+
+The "`" character is not valid. To create a multi-line string, use the
+"heredoc" syntax, like "<<EOT".
+
+Error: Argument or block definition required
+
+  on main_5.tf line 26:
+  26: ```hcl
+
+An argument or block definition is required here.
+
+Error: Invalid character
+
+  on main_5.tf line 26:
+  26: ```hcl
+
+The "`" character is not valid. To create a multi-line string, use the
+"heredoc" syntax, like "<<EOT".

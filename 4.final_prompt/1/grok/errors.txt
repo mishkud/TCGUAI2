@@ -1,0 +1,21 @@
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Function calls not allowed
+
+  on main_4.tf line 22, in variable "ssh_public_key":
+  22:   default     = file("~/.ssh/id_rsa.pub")
+
+Functions may not be called here.
+
+Error: Function calls not allowed
+
+  on main_4.tf line 22, in variable "ssh_public_key":
+  22:   default     = file("~/.ssh/id_rsa.pub")
+
+Functions may not be called here.

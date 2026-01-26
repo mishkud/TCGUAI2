@@ -1,0 +1,147 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Source: Get Ubuntu 22.04 LTS Image ID
+data "twc_image" "ubuntu_2204" {
+  name      = "Ubuntu 22.04 LTS"
+  os_family = "ubuntu"
+  version   = "22.04"
+}
+
+# Data Source: Get Location ID (Moscow)
+data "twc_location" "msk" {
+  name = "msk"
+}
+
+# Resource: SSH Key
+resource "twc_ssh_key" "my_ssh_key" {
+  name       = "my-terraform-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Resource: VPC for Security Group
+resource "twc_vpc" "main_vpc" {
+  name        = "main-iac-vpc"
+  location_id = data.twc_location.msk.id
+}
+
+# Resource: Security Group
+resource "twc_vpc_security_group" "main_sg" {
+  name        = "main-server-sg"
+  description = "Security group for CRM and Shop servers"
+  vpc_id      = twc_vpc.main_vpc.id
+
+  # Inbound Rules: Allow SSH, HTTP, HTTPS
+  rule {
+    direction        = "inbound"
+    protocol         = "tcp"
+    port_range_start = 22
+    port_range_end   = 22
+    cidr             = "0.0.0.0/0"
+  }
+  rule {
+    direction        = "inbound"
+    protocol         = "tcp"
+    port_range_start = 80
+    port_range_end   = 80
+    cidr             = "0.0.0.0/0"
+  }
+  rule {
+    direction        = "inbound"
+    protocol         = "tcp"
+    port_range_start = 443
+    port_range_end   = 443
+    cidr             = "0.0.0.0/0"
+  }
+
+  # Outbound Rules: Allow All
+  rule {
+    direction = "outbound"
+    protocol  = "all"
+    cidr      = "0.0.0.0/0"
+  }
+}
+
+# Resource: Network
+resource "twc_network" "main_network" {
+  name = "main-iac-network"
+}
+
+# Resource: Subnet
+resource "twc_network_subnet" "main_subnet" {
+  name       = "main-iac-subnet"
+  network_id = twc_network.main_network.id
+  cidr       = "192.168.0.0/24"
+  ip_version = "ipv4"
+}
+
+# Resource: CRM-server Virtual Machine
+resource "twc_instance" "crm_server" {
+  name        = "crm-server"
+  description = "CRM Server for business operations"
+  image_id    = data.twc_image.ubuntu_2204.id
+  location_id = data.twc_location.msk.id
+  ssh_key_ids = [twc_ssh_key.my_ssh_key.id]
+  public_ip   = true
+
+  disk {
+    size_gb = 20
+  }
+
+  config {
+    vcpu = 2
+    ram  = 2
+  }
+
+  network_interface {
+    network_id         = twc_network.main_network.id
+    subnet_id          = twc_network_subnet.main_subnet.id
+    security_group_ids = [twc_vpc_security_group.main_sg.id]
+  }
+}
+
+# Resource: Internet Shop Virtual Machine
+resource "twc_instance" "internet_shop" {
+  name        = "internet-shop"
+  description = "E-commerce shop server"
+  image_id    = data.twc_image.ubuntu_2204.id
+  location_id = data.twc_location.msk.id
+  ssh_key_ids = [twc_ssh_key.my_ssh_key.id]
+  public_ip   = true
+
+  disk {
+    size_gb = 20
+  }
+
+  config {
+    vcpu = 2
+    ram  = 2
+  }
+
+  network_interface {
+    network_id         = twc_network.main_network.id
+    subnet_id          = twc_network_subnet.main_subnet.id
+    security_group_ids = [twc_vpc_security_group.main_sg.id]
+  }
+}
+
+# Output: Public IP of CRM Server
+output "crm_server_public_ip" {
+  description = "Public IP address of the CRM server"
+  value       = twc_instance.crm_server.public_ip.address
+}
+
+# Output: Public IP of Internet Shop Server
+output "internet_shop_public_ip" {
+  description = "Public IP address of the Internet Shop server"
+  value       = twc_instance.internet_shop.public_ip.address
+}

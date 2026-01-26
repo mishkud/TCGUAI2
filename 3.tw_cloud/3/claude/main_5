@@ -1,0 +1,148 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+```
+# SSH ключ
+resource "twc_ssh_key" "main" {
+  name = "main-ssh-key"
+  body = file("~/.ssh/id_rsa.pub")
+}
+
+# Получение образа Ubuntu 22.04
+data "twc_os" "ubuntu" {
+  name    = "ubuntu"
+  version = "22.04"
+}
+
+# Получение пресета для серверов
+data "twc_presets" "server_preset" {
+  price_filter {
+    from = 200
+    to   = 1000
+  }
+}
+
+# Получение локации
+data "twc_locations" "location" {}
+
+# VPC сеть
+resource "twc_vpc" "main" {
+  name        = "main-network"
+  description = "Main network for CRM and Shop"
+}
+
+# Подсеть
+resource "twc_subnet" "main" {
+  vpc_id      = twc_vpc.main.id
+  cidr_block  = "10.0.0.0/24"
+  description = "Main subnet"
+}
+
+# Firewall группа
+resource "twc_firewall_group" "main" {
+  name        = "main-firewall"
+  description = "Main firewall group"
+}
+
+# Firewall правило - SSH
+resource "twc_firewall_rule" "ssh" {
+  group_id  = twc_firewall_group.main.id
+  direction = "ingress"
+  protocol  = "tcp"
+  port      = 22
+  cidr      = "0.0.0.0/0"
+}
+
+# Firewall правило - HTTP
+resource "twc_firewall_rule" "http" {
+  group_id  = twc_firewall_group.main.id
+  direction = "ingress"
+  protocol  = "tcp"
+  port      = 80
+  cidr      = "0.0.0.0/0"
+}
+
+# Firewall правило - HTTPS
+resource "twc_firewall_rule" "https" {
+  group_id  = twc_firewall_group.main.id
+  direction = "ingress"
+  protocol  = "tcp"
+  port      = 443
+  cidr      = "0.0.0.0/0"
+}
+
+# Firewall правило - весь исходящий трафик
+resource "twc_firewall_rule" "egress_all" {
+  group_id  = twc_firewall_group.main.id
+  direction = "egress"
+  protocol  = "tcp"
+  port      = "1:65535"
+  cidr      = "0.0.0.0/0"
+}
+
+# Сервер CRM
+resource "twc_server" "crm" {
+  name          = "CRM-Server"
+  os_id         = data.twc_os.ubuntu.id
+  preset_id     = data.twc_presets.server_preset.presets[0].id
+  
+  configuration {
+    configurator_id = "cpu-ram-disk"
+    cpu             = 2
+    ram             = 2048
+    disk            = 20480
+  }
+
+  ssh_keys_ids = [twc_ssh_key.main.id]
+
+  network {
+    vpc_id    = twc_vpc.main.id
+    subnet_id = twc_subnet.main.id
+  }
+
+  firewall_group_ids = [twc_firewall_group.main.id]
+}
+
+# Сервер интернет-магазина
+resource "twc_server" "shop" {
+  name          = "Internet-Shop"
+  os_id         = data.twc_os.ubuntu.id
+  preset_id     = data.twc_presets.server_preset.presets[0].id
+  
+  configuration {
+    configurator_id = "cpu-ram-disk"
+    cpu             = 2
+    ram             = 2048
+    disk            = 20480
+  }
+
+  ssh_keys_ids = [twc_ssh_key.main.id]
+
+  network {
+    vpc_id    = twc_vpc.main.id
+    subnet_id = twc_subnet.main.id
+  }
+
+  firewall_group_ids = [twc_firewall_group.main.id]
+}
+
+# Outputs для публичных IP
+output "crm_server_public_ip" {
+  description = "Public IP address of CRM Server"
+  value       = twc_server.crm.main_ipv4
+}
+
+output "shop_server_public_ip" {
+  description = "Public IP address of Internet Shop Server"
+  value       = twc_server.shop.main_ipv4
+}
+```

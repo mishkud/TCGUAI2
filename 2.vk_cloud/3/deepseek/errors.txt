@@ -1,0 +1,91 @@
+
+Error: Unsupported argument
+
+  on main_1.tf line 43, in resource "vkcs_networking_subnet" "subnet":
+  43:   ip_version = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Unsupported argument
+
+  on main_2.tf line 42, in resource "vkcs_networking_subnet" "main_subnet":
+  42:   ip_version      = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Reference to undeclared input variable
+
+  on main_2.tf line 48, in resource "vkcs_networking_router" "main_router":
+  48:   external_network_id = var.external_network_id
+
+An input variable with the name "external_network_id" has not been declared.
+This variable can be declared with a variable "external_network_id" {} block.
+
+Error: Reference to undeclared input variable
+
+  on main_2.tf line 114, in resource "vkcs_networking_floatingip" "crm_fip":
+ 114:   pool = var.external_network_id
+
+An input variable with the name "external_network_id" has not been declared.
+This variable can be declared with a variable "external_network_id" {} block.
+
+Error: Reference to undeclared input variable
+
+  on main_2.tf line 119, in resource "vkcs_networking_floatingip" "shop_fip":
+ 119:   pool = var.external_network_id
+
+An input variable with the name "external_network_id" has not been declared.
+This variable can be declared with a variable "external_network_id" {} block.
+
+Error: Reference to undeclared input variable
+
+  on main_2.tf line 125, in resource "vkcs_compute_instance" "crm_server":
+ 125:   flavor_id       = var.flavor_id
+
+An input variable with the name "flavor_id" has not been declared. This
+variable can be declared with a variable "flavor_id" {} block.
+
+Error: Reference to undeclared input variable
+
+  on main_2.tf line 152, in resource "vkcs_compute_instance" "shop_server":
+ 152:   flavor_id       = var.flavor_id
+
+An input variable with the name "flavor_id" has not been declared. This
+variable can be declared with a variable "flavor_id" {} block.
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Duplicate required providers configuration
+
+  on main_3.tf line 27, in terraform:
+  27:   required_providers {
+
+A module may have only one required providers configuration. The required
+providers were previously configured at main_3.tf:2,5-23.
+
+Error: Duplicate required providers configuration
+
+  on main_3.tf line 27, in terraform:
+  27:   required_providers {
+
+A module may have only one required providers configuration. The required
+providers were previously configured at main_3.tf:2,5-23.
+
+Error: Unsupported argument
+
+  on main_4.tf line 54, in resource "vkcs_networking_subnet" "vm_subnet":
+  54:   ip_version = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Unsupported argument
+
+  on main_5.tf line 49, in resource "vkcs_networking_subnet" "main_subnet":
+  49:   ip_version      = 4
+
+An argument named "ip_version" is not expected here.

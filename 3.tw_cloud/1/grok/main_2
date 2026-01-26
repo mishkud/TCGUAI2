@@ -1,0 +1,109 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+resource "timeweb_ssh_key" "terraform_ssh_key" {
+  name       = "terraform-key"
+  body       = file("~/.ssh/id_rsa.pub")
+  is_default = true
+}
+
+data "timeweb_image" "ubuntu_22" {
+  name = "Ubuntu 22.04"
+}
+
+# Network
+
+resource "timeweb_network" "common_network" {
+  name = "common-network"
+}
+
+resource "timeweb_subnet" "common_subnet" {
+  network_id = timeweb_network.common_network.id
+  name       = "common-subnet"
+  cidr       = "10.0.0.0/24"
+}
+
+# Security Group
+
+resource "timeweb_security_group" "common_sg" {
+  name = "common-sg"
+}
+
+resource "timeweb_sg_rule" "allow_ssh" {
+  security_group_id = timeweb_security_group.common_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range        = "22"
+  cidr_blocks       = ["0.0.0.0/0"]
+}
+
+resource "timeweb_sg_rule" "allow_http" {
+  security_group_id = timeweb_security_group.common_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range        = "80"
+  cidr_blocks       = ["0.0.0.0/0"]
+}
+
+resource "timeweb_sg_rule" "allow_https" {
+  security_group_id = timeweb_security_group.common_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range        = "443"
+  cidr_blocks       = ["0.0.0.0/0"]
+}
+
+resource "timeweb_sg_rule" "allow_outbound" {
+  security_group_id = timeweb_security_group.common_sg.id
+  direction         = "egress"
+  protocol          = "tcp"
+  port_range        = "1-65535"
+  cidr_blocks       = ["0.0.0.0/0"]
+}
+
+# Instances
+
+resource "timeweb_instance" "crm_server" {
+  name            = "crm-server"
+  os_type         = "linux"
+  image_id        = data.timeweb_image.ubuntu_22.id
+  cpu             = 2
+  ram             = 2
+  disk_size       = 20
+  nat_to_ipv4     = true
+  network_id      = timeweb_network.common_network.id
+  subnet_id       = timeweb_subnet.common_subnet.id
+  security_groups = [timeweb_security_group.common_sg.id]
+}
+
+resource "timeweb_instance" "internetemag_server" {
+  name            = "internetemag-server"
+  os_type         = "linux"
+  image_id        = data.timeweb_image.ubuntu_22.id
+  cpu             = 2
+  ram             = 2
+  disk_size       = 20
+  nat_to_ipv4     = true
+  network_id      = timeweb_network.common_network.id
+  subnet_id       = timeweb_subnet.common_subnet.id
+  security_groups = [timeweb_security_group.common_sg.id]
+}
+
+# Outputs
+
+output "crm_server_public_ip" {
+  value = timeweb_instance.crm_server.ipv4_addresses[0]
+}
+
+output "internetemag_server_public_ip" {
+  value = timeweb_instance.internetemag_server.ipv4_addresses[0]
+}

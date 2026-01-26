@@ -1,0 +1,180 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+```hcl
+# Data sources
+data "vkcs_networking_network" "external" {
+  name = "external-network"
+}
+
+data "vkcs_compute_flavor" "basic" {
+  vcpus = 2
+  ram   = 2048
+}
+
+data "vkcs_images_image" "ubuntu" {
+  name         = "ubuntu-22.04"
+  most_recent  = true
+}
+
+# Security group
+resource "vkcs_networking_secgroup" "common" {
+  name        = "common-sg"
+  description = "Security group for VMs"
+}
+
+resource "vkcs_networking_secgroup_rule" "ssh" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_max    = 22
+  port_range_min    = 22
+  security_group_id = vkcs_networking_secgroup.common.id
+}
+
+resource "vkcs_networking_secgroup_rule" "http" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_max    = 80
+  port_range_min    = 80
+  security_group_id = vkcs_networking_secgroup.common.id
+}
+
+resource "vkcs_networking_secgroup_rule" "https" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_max    = 443
+  port_range_min    = 443
+  security_group_id = vkcs_networking_secgroup.common.id
+}
+
+resource "vkcs_networking_secgroup_rule" "egress" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  security_group_id = vkcs_networking_secgroup.common.id
+}
+
+# Network and subnet
+resource "vkcs_networking_network" "private" {
+  name = "private-network"
+}
+
+resource "vkcs_networking_subnet" "subnet" {
+  network_id = vkcs_networking_network.private.id
+  cidr       = "192.168.1.0/24"
+}
+
+# Router
+resource "vkcs_networking_router" "router" {
+  name                = "router"
+  external_network_id = data.vkcs_networking_network.external.id
+}
+
+resource "vkcs_networking_router_interface" "router_iface" {
+  router_id = vkcs_networking_router.router.id
+  subnet_id = vkcs_networking_subnet.subnet.id
+}
+
+# Key pair
+resource "vkcs_compute_keypair" "key" {
+  name       = "ssh-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Floating IPs
+resource "vkcs_networking_floatingip" "crm_ip" {
+  pool = "external"
+}
+
+resource "vkcs_networking_floatingip" "shop_ip" {
+  pool = "external"
+}
+
+# VMs
+resource "vkcs_compute_instance" "crm" {
+  name            = "crm-server"
+  flavor_id       = data.vkcs_compute_flavor.basic.id
+  image_id        = data.vkcs_images_image.ubuntu.id
+  key_pair        = vkcs_compute_keypair.key.name
+  security_groups = [vkcs_networking_secgroup.common.name]
+
+  block_device {
+    source_type           = "image"
+    destination_type      = "volume"
+    delete_on_termination = true
+    boot_index            = 0
+    uuid                  = data.vkcs_images_image.ubuntu.id
+    volume_size           = 20
+    volume_type           = "ceph-ssd"
+  }
+
+  network {
+    uuid = vkcs_networking_network.private.id
+  }
+}
+
+resource "vkcs_compute_floatingip_associate" "crm_assoc" {
+  floating_ip = vkcs_networking_floatingip.crm_ip.address
+  instance_id = vkcs_compute_instance.crm.id
+}
+
+resource "vkcs_compute_instance" "shop" {
+  name            = "online-shop"
+  flavor_id       = data.vkcs_compute_flavor.basic.id
+  image_id        = data.vkcs_images_image.ubuntu.id
+  key_pair        = vkcs_compute_keypair.key.name
+  security_groups = [vkcs_networking_secgroup.common.name]
+
+  block_device {
+    source_type           = "image"
+    destination_type      = "volume"
+    delete_on_termination = true
+    boot_index            = 0
+    uuid                  = data.vkcs_images_image.ubuntu.id
+    volume_size           = 20
+    volume_type           = "ceph-ssd"
+  }
+
+  network {
+    uuid = vkcs_networking_network.private.id
+  }
+}
+
+resource "vkcs_compute_floatingip_associate" "shop_assoc" {
+  floating_ip = vkcs_networking_floatingip.shop_ip.address
+  instance_id = vkcs_compute_instance.shop.id
+}
+
+# Outputs
+output "crm_public_ip" {
+  value = vkcs_networking_floatingip.crm_ip.address
+}
+
+output "shop_public_ip" {
+  value = vkcs_networking_floatingip.shop_ip.address
+}
+```

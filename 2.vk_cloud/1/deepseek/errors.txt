@@ -1,0 +1,23 @@
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Duplicate required providers configuration
+
+  on main_3.tf line 27, in terraform:
+  27:   required_providers {
+
+A module may have only one required providers configuration. The required
+providers were previously configured at main_3.tf:2,5-23.
+
+Error: Duplicate required providers configuration
+
+  on main_3.tf line 27, in terraform:
+  27:   required_providers {
+
+A module may have only one required providers configuration. The required
+providers were previously configured at main_3.tf:2,5-23.

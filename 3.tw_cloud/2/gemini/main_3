@@ -1,0 +1,129 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Sources
+data "twc_image" "ubuntu_2204" {
+  name = "Ubuntu 22.04 LTS"
+}
+
+data "local_file" "ssh_public_key" {
+  filename = "~/.ssh/id_rsa.pub"
+}
+
+# Network Resources
+resource "twc_network" "shared_network" {
+  name = "shared-network"
+}
+
+resource "twc_subnet" "shared_subnet" {
+  name        = "shared-subnet"
+  network_id  = twc_network.shared_network.id
+  cidr        = "192.168.100.0/24"
+  gateway_ip  = "192.168.100.1"
+  dhcp_start  = "192.168.100.10"
+  dhcp_end    = "192.168.100.254"
+}
+
+# Security Group Resources
+resource "twc_security_group" "default_web_ssh_sg" {
+  name = "default-web-ssh-sg"
+}
+
+resource "twc_security_group_rule" "ingress_ssh" {
+  security_group_id = twc_security_group.default_web_ssh_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  source_cidr       = "0.0.0.0/0"
+}
+
+resource "twc_security_group_rule" "ingress_http" {
+  security_group_id = twc_security_group.default_web_ssh_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  source_cidr       = "0.0.0.0/0"
+}
+
+resource "twc_security_group_rule" "ingress_https" {
+  security_group_id = twc_security_group.default_web_ssh_sg.id
+  direction         = "ingress"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  source_cidr       = "0.0.0.0/0"
+}
+
+resource "twc_security_group_rule" "egress_all" {
+  security_group_id = twc_security_group.default_web_ssh_sg.id
+  direction         = "egress"
+  protocol          = "any"
+  port_range_min    = 1
+  port_range_max    = 65535
+  destination_cidr  = "0.0.0.0/0"
+}
+
+# SSH Key Resource
+resource "twc_ssh_key" "my_ssh_key" {
+  name       = "my-id-rsa-key"
+  public_key = data.local_file.ssh_public_key.content
+}
+
+# Virtual Machine Resources
+resource "twc_server" "crm_server" {
+  name        = "crm-server"
+  image_id    = data.twc_image.ubuntu_2204.id
+  cpu         = 2
+  ram         = 2048
+  disk_size   = 20
+  ssh_key_ids = [twc_ssh_key.my_ssh_key.id]
+  is_power_on = true
+
+  network_interface {
+    subnet_id        = twc_subnet.shared_subnet.id
+    is_main          = true
+    is_public        = true
+  }
+
+  security_group_ids = [twc_security_group.default_web_ssh_sg.id]
+}
+
+resource "twc_server" "eshop_server" {
+  name        = "eshop-server"
+  image_id    = data.twc_image.ubuntu_2204.id
+  cpu         = 2
+  ram         = 2048
+  disk_size   = 20
+  ssh_key_ids = [twc_ssh_key.my_ssh_key.id]
+  is_power_on = true
+
+  network_interface {
+    subnet_id        = twc_subnet.shared_subnet.id
+    is_main          = true
+    is_public        = true
+  }
+
+  security_group_ids = [twc_security_group.default_web_ssh_sg.id]
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  description = "Public IP address of the CRM server"
+  value       = twc_server.crm_server.network_interface[0].ip_address
+}
+
+output "eshop_server_public_ip" {
+  description = "Public IP address of the Internet-shop server"
+  value       = twc_server.eshop_server.network_interface[0].ip_address
+}

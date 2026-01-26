@@ -1,0 +1,95 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+terraform {
+  required_providers {
+    timeweb = {
+      source = "timeweb-cloud/timeweb"
+    }
+  }
+}
+
+# Получение ID образа Ubuntu 22.04
+data "timeweb_image" "ubuntu_2204" {
+  name = "ubuntu-22.04"
+}
+
+# Ключ SSH
+data "timeweb_ssh_key" "my_key" {
+  name = "terraform_key"
+}
+
+# Общая сеть
+resource "timeweb_network" "common_network" {
+  name = "common-network"
+  subnet = "10.0.0.0/24"
+}
+
+# Группа безопасности
+resource "timeweb_security_group" "common_sg" {
+  name = "common-security-group"
+  rule {
+    direction = "ingress"
+    protocol = "tcp"
+    port = 22
+  }
+  rule {
+    direction = "ingress"
+    protocol = "tcp"
+    port = 80
+  }
+  rule {
+    direction = "ingress"
+    protocol = "tcp"
+    port = 443
+  }
+  rule {
+    direction = "egress"
+    protocol = "any"
+    port = "any"
+  }
+}
+
+# CRM-сервер
+resource "timeweb_server" "crm_server" {
+  name = "crm-server"
+  image_id = data.timeweb_image.ubuntu_2204.id
+  cpu = 2
+  ram = 2048
+  disk = 20
+  network_id = timeweb_network.common_network.id
+  security_group_ids = [timeweb_security_group.common_sg.id]
+  ssh_key_ids = [data.timeweb_ssh_key.my_key.id]
+  public_ip = true
+}
+
+# Сервер интернет-магазина
+resource "timeweb_server" "eshop_server" {
+  name = "eshop-server"
+  image_id = data.timeweb_image.ubuntu_2204.id
+  cpu = 2
+  ram = 2048
+  disk = 20
+  network_id = timeweb_network.common_network.id
+  security_group_ids = [timeweb_security_group.common_sg.id]
+  ssh_key_ids = [data.timeweb_ssh_key.my_key.id]
+  public_ip = true
+}
+
+# Outputs для публичных IP
+output "crm_server_public_ip" {
+  value = timeweb_server.crm_server.public_ip
+}
+
+output "eshop_server_public_ip" {
+  value = timeweb_server.eshop_server.public_ip
+}

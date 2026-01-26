@@ -1,0 +1,37 @@
+
+Error: Unsupported argument
+
+  on main_2.tf line 54, in resource "vkcs_networking_subnet" "main_subnet":
+  54:   ip_version      = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Invalid data source
+
+  on main_3.tf line 72, in data "vkcs_compute_network" "external_network":
+  72: data "vkcs_compute_network" "external_network" {
+
+The provider vk-cs/vkcs does not support data source "vkcs_compute_network".
+
+Error: Unsupported argument
+
+  on main_4.tf line 53, in resource "vkcs_networking_subnet" "main_subnet":
+  53:   ip_version = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Unsupported attribute
+
+  on main_4.tf line 101, in resource "vkcs_compute_instance" "crm_server":
+ 101:   flavor_id       = data.vkcs_images_image.ubuntu_22_04.flavor_id
+
+This object has no argument, nested block, or exported attribute named
+"flavor_id".
+
+Error: Unsupported attribute
+
+  on main_4.tf line 120, in resource "vkcs_compute_instance" "internet_shop":
+ 120:   flavor_id       = data.vkcs_images_image.ubuntu_22_04.flavor_id
+
+This object has no argument, nested block, or exported attribute named
+"flavor_id".

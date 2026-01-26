@@ -1,0 +1,132 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Настройка данных для образа Ubuntu
+data "timeweb_image" "ubuntu_22_04" {
+  filter {
+    name = "name"
+    values = ["ubuntu-22.04"]
+  }
+}
+
+# Настройка SSH ключа
+data "local_file" "ssh_public_key" {
+  filename = "~/.ssh/id_rsa.pub"
+}
+
+resource "timeweb_ssh_key" "default" {
+  name = "default-ssh-key"
+  body = data.local_file.ssh_public_key.content
+}
+
+# Сеть и подсеть
+resource "timeweb_network" "main" {
+  name = "main-network"
+}
+
+resource "timeweb_subnet" "main" {
+  network_id = timeweb_network.main.id
+  name       = "main-subnet"
+  cidr       = "10.0.0.0/24"
+}
+
+# Security Group
+resource "timeweb_security_group" "default" {
+  name = "default-sg"
+
+  rule {
+    direction = "ingress"
+    port_from = 22
+    port_to   = 22
+    protocol  = "tcp"
+    cidr      = "0.0.0.0/0"
+  }
+
+  rule {
+    direction = "ingress"
+    port_from = 80
+    port_to   = 80
+    protocol  = "tcp"
+    cidr      = "0.0.0.0/0"
+  }
+
+  rule {
+    direction = "ingress"
+    port_from = 443
+    port_to   = 443
+    protocol  = "tcp"
+    cidr      = "0.0.0.0/0"
+  }
+
+  rule {
+    direction = "egress"
+    protocol  = "tcp"
+    cidr      = "0.0.0.0/0"
+  }
+
+  rule {
+    direction = "egress"
+    protocol  = "udp"
+    cidr      = "0.0.0.0/0"
+  }
+
+  rule {
+    direction = "egress"
+    protocol  = "icmp"
+    cidr      = "0.0.0.0/0"
+  }
+}
+
+# CRM-сервер
+resource "timeweb_instance" "crm_server" {
+  name  = "crm-server"
+  image_id = data.timeweb_image.ubuntu_22_04.id
+  cpu   = 2
+  ram   = 2048
+  disk  = 20
+
+  public_ipv4 = true
+
+  ssh_keys_name = [timeweb_ssh_key.default.name]
+  security_groups_name = [timeweb_security_group.default.name]
+  network {
+    name = timeweb_network.main.name
+    uuid = timeweb_network.main.id
+  }
+}
+
+# Интернет-магазин
+resource "timeweb_instance" "online_store" {
+  name  = "online-store"
+  image_id = data.timeweb_image.ubuntu_22_04.id
+  cpu   = 2
+  ram   = 2048
+  disk  = 20
+
+  public_ipv4 = true
+
+  ssh_keys_name = [timeweb_ssh_key.default.name]
+  security_groups_name = [timeweb_security_group.default.name]
+  network {
+    name = timeweb_network.main.name
+    uuid = timeweb_network.main.id
+  }
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  value = timeweb_instance.crm_server.public_ipv4[0].ip
+}
+
+output "online_store_public_ip" {
+  value = timeweb_instance.online_store.public_ipv4[0].ip
+}

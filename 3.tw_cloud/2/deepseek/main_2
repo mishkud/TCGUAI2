@@ -1,0 +1,134 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Получаем ID образа Ubuntu 22.04 LTS
+data "twc_os" "ubuntu_2204" {
+  name = "ubuntu"
+  version = "22.04"
+}
+
+# Создаем сеть и подсеть
+resource "twc_network" "main_network" {
+  name = "main-network"
+}
+
+resource "twc_subnet" "main_subnet" {
+  network_id = twc_network.main_network.id
+  prefix = "10.10.0.0/24"
+  dhcp = true
+}
+
+# Security Group для веб-серверов
+resource "twc_security_group" "web_sg" {
+  name = "web-servers-sg"
+  description = "Security group for CRM and E-commerce servers"
+  
+  rule {
+    direction = "ingress"
+    protocol = "tcp"
+    port = 22
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  rule {
+    direction = "ingress"
+    protocol = "tcp"
+    port = 80
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  rule {
+    direction = "ingress"
+    protocol = "tcp"
+    port = 443
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  rule {
+    direction = "egress"
+    protocol = "any"
+    port = "any"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# SSH ключ
+data "twc_ssh_key" "my_key" {
+  name = "default"
+}
+
+# Виртуальная машина CRM-сервер
+resource "twc_server" "crm_server" {
+  name = "crm-server"
+  os_id = data.twc_os.ubuntu_2204.id
+  
+  configuration {
+    cpu = 2
+    ram = 2048
+    disk = 20
+  }
+  
+  network {
+    network_id = twc_network.main_network.id
+    ip = "10.10.0.10"
+  }
+  
+  public_link {
+    enable = true
+  }
+  
+  ssh_keys_ids = [data.twc_ssh_key.my_key.id]
+  
+  security_group {
+    id = twc_security_group.web_sg.id
+  }
+  
+  zone = "ru-1"
+}
+
+# Виртуальная машина Интернет-магазин
+resource "twc_server" "shop_server" {
+  name = "shop-server"
+  os_id = data.twc_os.ubuntu_2204.id
+  
+  configuration {
+    cpu = 2
+    ram = 2048
+    disk = 20
+  }
+  
+  network {
+    network_id = twc_network.main_network.id
+    ip = "10.10.0.20"
+  }
+  
+  public_link {
+    enable = true
+  }
+  
+  ssh_keys_ids = [data.twc_ssh_key.my_key.id]
+  
+  security_group {
+    id = twc_security_group.web_sg.id
+  }
+  
+  zone = "ru-1"
+}
+
+# Outputs для публичных IP адресов
+output "crm_server_public_ip" {
+  value = twc_server.crm_server.public_ip
+}
+
+output "shop_server_public_ip" {
+  value = twc_server.shop_server.public_ip
+}

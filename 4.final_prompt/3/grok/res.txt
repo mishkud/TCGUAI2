@@ -1,0 +1,15 @@
+main_1.tf
+Success! The configuration is valid.
+
+main_2.tf
+Success! The configuration is valid.
+
+main_3.tf
+Warning: terraform validate failed for main_3.tf
+
+main_4.tf
+Success! The configuration is valid.
+
+main_5.tf
+Warning: terraform validate failed for main_5.tf
+

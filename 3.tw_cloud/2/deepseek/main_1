@@ -1,0 +1,129 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+variable "ssh_public_key_path" {
+  description = "Path to SSH public key"
+  type        = string
+  default     = "~/.ssh/id_rsa.pub"
+}
+
+data "timeweb_cloud_images" "ubuntu_2204" {
+  filter {
+    name   = "distribution"
+    values = ["ubuntu"]
+  }
+  filter {
+    name   = "version"
+    values = ["22.04"]
+  }
+}
+
+# SSH Key
+resource "twc_ssh_key" "main" {
+  name       = "main-key"
+  public_key = file(pathexpand(var.ssh_public_key_path))
+}
+
+# Network
+resource "twc_network" "main" {
+  name = "main-network"
+}
+
+resource "twc_subnet" "main" {
+  network_id   = twc_network.main.id
+  prefix       = "192.168.1.0/24"
+  gateway      = "192.168.1.1"
+  zone         = "ru-1"
+}
+
+# Security Group
+resource "twc_security_group" "main" {
+  name        = "main-sg"
+  description = "Allow SSH, HTTP, HTTPS"
+
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 22
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "SSH"
+  }
+
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 80
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "HTTP"
+  }
+
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 443
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "HTTPS"
+  }
+
+  rule {
+    direction    = "egress"
+    protocol     = "any"
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "Allow all outgoing"
+  }
+}
+
+# CRM Server
+resource "twc_server" "crm" {
+  name            = "crm-server"
+  os_id           = data.timeweb_cloud_images.ubuntu_2204.images[0].id
+  zone            = "ru-1"
+  cpu             = 2
+  ram             = 2048
+  disk            = 20
+  network_id      = twc_network.main.id
+  security_groups = [twc_security_group.main.id]
+  ssh_keys        = [twc_ssh_key.main.id]
+
+  connection {
+    type        = "public"
+    subnet_id   = twc_subnet.main.id
+    ip_address  = "192.168.1.10"
+  }
+}
+
+# E-commerce Server
+resource "twc_server" "ecommerce" {
+  name            = "ecommerce-server"
+  os_id           = data.timeweb_cloud_images.ubuntu_2204.images[0].id
+  zone            = "ru-1"
+  cpu             = 2
+  ram             = 2048
+  disk            = 20
+  network_id      = twc_network.main.id
+  security_groups = [twc_security_group.main.id]
+  ssh_keys        = [twc_ssh_key.main.id]
+
+  connection {
+    type        = "public"
+    subnet_id   = twc_subnet.main.id
+    ip_address  = "192.168.1.11"
+  }
+}
+
+output "crm_server_public_ip" {
+  value = twc_server.crm.public_ip
+}
+
+output "ecommerce_server_public_ip" {
+  value = twc_server.ecommerce.public_ip
+}

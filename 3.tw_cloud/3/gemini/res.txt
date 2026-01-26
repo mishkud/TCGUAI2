@@ -1,0 +1,15 @@
+main_1.tf
+Warning: terraform validate failed for main_1.tf
+
+main_2.tf
+Warning: terraform validate failed for main_2.tf
+
+main_3.tf
+Warning: terraform validate failed for main_3.tf
+
+main_4.tf
+Warning: terraform validate failed for main_4.tf
+
+main_5.tf
+Warning: terraform validate failed for main_5.tf
+

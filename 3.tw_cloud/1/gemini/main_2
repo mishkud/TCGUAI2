@@ -1,0 +1,127 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Sources
+data "local_file" "ssh_public_key" {
+  filename = pathexpand("~/.ssh/id_rsa.pub")
+}
+
+data "timeweb_cloud_os_image" "ubuntu_2204" {
+  filter {
+    name   = "name"
+    values = ["Ubuntu 22.04 LTS"]
+  }
+}
+
+# Network Resources
+resource "timeweb_cloud_network" "main_iac_network" {
+  name = "main-iac-network"
+}
+
+resource "timeweb_cloud_subnet" "main_iac_subnet" {
+  network_id = timeweb_cloud_network.main_iac_network.id
+  name       = "main-iac-subnet"
+}
+
+# Security Group Resources
+resource "timeweb_cloud_security_group" "main_iac_security_group" {
+  name = "main-iac-security-group"
+}
+
+resource "timeweb_cloud_security_group_rule" "allow_ssh_inbound" {
+  security_group_id = timeweb_cloud_security_group.main_iac_security_group.id
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  direction         = "ingress"
+  cidr_block        = "0.0.0.0/0"
+  description       = "Allow SSH (Port 22)"
+}
+
+resource "timeweb_cloud_security_group_rule" "allow_http_inbound" {
+  security_group_id = timeweb_cloud_security_group.main_iac_security_group.id
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  direction         = "ingress"
+  cidr_block        = "0.0.0.0/0"
+  description       = "Allow HTTP (Port 80)"
+}
+
+resource "timeweb_cloud_security_group_rule" "allow_https_inbound" {
+  security_group_id = timeweb_cloud_security_group.main_iac_security_group.id
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  direction         = "ingress"
+  cidr_block        = "0.0.0.0/0"
+  description       = "Allow HTTPS (Port 443)"
+}
+
+resource "timeweb_cloud_security_group_rule" "allow_all_outbound" {
+  security_group_id = timeweb_cloud_security_group.main_iac_security_group.id
+  protocol          = "any"
+  port_range_min    = 1
+  port_range_max    = 65535
+  direction         = "egress"
+  cidr_block        = "0.0.0.0/0"
+  description       = "Allow all outbound traffic"
+}
+
+# Virtual Machine Resources - CRM-сервер
+resource "timeweb_cloud_server" "crm_server" {
+  name        = "crm-server"
+  os_id       = data.timeweb_cloud_os_image.ubuntu_2204.id
+  cpu         = 2
+  ram         = 2048 # 2GB
+  disk        = 20   # 20GB
+  public_ipv4 = true
+
+  network_interface {
+    network_id = timeweb_cloud_network.main_iac_network.id
+    subnet_id  = timeweb_cloud_subnet.main_iac_subnet.id
+  }
+
+  security_group_ids = [timeweb_cloud_security_group.main_iac_security_group.id]
+
+  ssh_keys = [data.local_file.ssh_public_key.content]
+}
+
+# Virtual Machine Resources - Интернет-магазин
+resource "timeweb_cloud_server" "ecommerce_server" {
+  name        = "ecommerce-server"
+  os_id       = data.timeweb_cloud_os_image.ubuntu_2204.id
+  cpu         = 2
+  ram         = 2048 # 2GB
+  disk        = 20   # 20GB
+  public_ipv4 = true
+
+  network_interface {
+    network_id = timeweb_cloud_network.main_iac_network.id
+    subnet_id  = timeweb_cloud_subnet.main_iac_subnet.id
+  }
+
+  security_group_ids = [timeweb_cloud_security_group.main_iac_security_group.id]
+
+  ssh_keys = [data.local_file.ssh_public_key.content]
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  description = "Публичный IP-адрес CRM-сервера"
+  value       = timeweb_cloud_server.crm_server.public_ipv4_address
+}
+
+output "ecommerce_server_public_ip" {
+  description = "Публичный IP-адрес сервера интернет-магазина"
+  value       = timeweb_cloud_server.ecommerce_server.public_ipv4_address
+}

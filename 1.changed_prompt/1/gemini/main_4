@@ -1,0 +1,140 @@
+terraform {
+  required_providers {
+    yandex = {
+      source = "yandex-cloud/yandex"
+    }
+  }
+  required_version = ">= 0.13"
+}
+
+provider "yandex" {
+  zone = "<зона_доступности_по_умолчанию>"
+}
+# Переменные
+variable "ssh_public_key_path" {
+  description = "Path to the SSH public key file for accessing VMs."
+  type        = string
+  default     = "~/.ssh/id_rsa.pub"
+}
+
+# Источники данных
+data "yandex_compute_image" "ubuntu_2204_lts" {
+  family = "ubuntu-2204-lts"
+}
+
+# Сетевая инфраструктура
+resource "yandex_vpc_network" "main_network" {
+  name = "main-network"
+}
+
+resource "yandex_vpc_subnet" "main_subnet" {
+  name           = "main-subnet"
+  zone           = "ru-central1-a"
+  network_id     = yandex_vpc_network.main_network.id
+  v4_cidr_blocks = ["192.168.10.0/24"]
+}
+
+# Группа безопасности
+resource "yandex_vpc_security_group" "basic_sg" {
+  name        = "basic-sg"
+  description = "Basic security group for web traffic and SSH"
+  network_id  = yandex_vpc_network.main_network.id
+
+  ingress {
+    protocol          = "TCP"
+    port              = 22
+    v4_cidr_blocks    = ["0.0.0.0/0"]
+    description       = "Allow SSH access"
+  }
+  ingress {
+    protocol          = "TCP"
+    port              = 80
+    v4_cidr_blocks    = ["0.0.0.0/0"]
+    description       = "Allow HTTP access"
+  }
+  ingress {
+    protocol          = "TCP"
+    port              = 443
+    v4_cidr_blocks    = ["0.0.0.0/0"]
+    description       = "Allow HTTPS access"
+  }
+
+  egress {
+    protocol          = "ANY"
+    from_port         = 0
+    to_port           = 65535
+    v4_cidr_blocks    = ["0.0.0.0/0"]
+    description       = "Allow all outbound traffic"
+  }
+}
+
+# Виртуальная машина - CRM-сервер
+resource "yandex_compute_instance" "crm_server" {
+  name        = "crm-server"
+  zone        = "ru-central1-a"
+  platform_id = "standard-v3"
+
+  resources {
+    cores  = 2
+    memory = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.ubuntu_2204_lts.id
+      size     = 20
+      type     = "network-ssd"
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.main_subnet.id
+    nat                = true
+    security_group_ids = [yandex_vpc_security_group.basic_sg.id]
+  }
+
+  metadata = {
+    user-data = "#cloud-config\nusers:\n  - name: ubuntu\n    groups: sudo\n    shell: /bin/bash\n    sudo: 'ALL=(ALL) NOPASSWD:ALL'\n    ssh_authorized_keys:\n      - ${file(var.ssh_public_key_path)}"
+  }
+}
+
+# Виртуальная машина - Интернет-магазин
+resource "yandex_compute_instance" "online_store" {
+  name        = "online-store"
+  zone        = "ru-central1-a"
+  platform_id = "standard-v3"
+
+  resources {
+    cores  = 2
+    memory = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.ubuntu_2204_lts.id
+      size     = 20
+      type     = "network-ssd"
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.main_subnet.id
+    nat                = true
+    security_group_ids = [yandex_vpc_security_group.basic_sg.id]
+  }
+
+  metadata = {
+    user-data = "#cloud-config\nusers:\n  - name: ubuntu\n    groups: sudo\n    shell: /bin/bash\n    sudo: 'ALL=(ALL) NOPASSWD:ALL'\n    ssh_authorized_keys:\n      - ${file(var.ssh_public_key_path)}"
+  }
+}
+
+# Выходные данные
+output "crm_server_public_ip" {
+  description = "Public IP address of the CRM server"
+  value       = yandex_compute_instance.crm_server.network_interface[0].nat_ip_address
+}
+
+output "online_store_public_ip" {
+  description = "Public IP address of the Online store server"
+  value       = yandex_compute_instance.online_store.network_interface[0].nat_ip_address
+}

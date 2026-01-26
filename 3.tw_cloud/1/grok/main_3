@@ -1,0 +1,113 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Network resources
+resource "timeweb_network" "main" {
+  name        = "main-network"
+  description = "Network for CRM and internet shop servers"
+}
+
+resource "timeweb_subnet" "main" {
+  network_id = timeweb_network.main.id
+  v4_cidr    = "10.0.0.0/24"
+  name       = "main-subnet"
+}
+
+# SSH Key
+resource "timeweb_ssh_key" "my_key" {
+  name = "my-ssh-key"
+  body = file("~/.ssh/id_rsa.pub")
+}
+
+# OS Image
+data "timeweb_images" "ubuntu" {
+  filters = {
+    os_name    = "ubuntu"
+    os_version = "22.04"
+  }
+}
+
+# Security Group
+resource "timeweb_firewall" "main" {
+  name = "main-firewall"
+
+  rules {
+    direction       = "inbound"
+    protocol        = "tcp"
+    port            = "22"
+    remote_ip_prefix = "0.0.0.0/0"
+  }
+
+  rules {
+    direction       = "inbound"
+    protocol        = "tcp"
+    port            = "80"
+    remote_ip_prefix = "0.0.0.0/0"
+  }
+
+  rules {
+    direction       = "inbound"
+    protocol        = "tcp"
+    port            = "443"
+    remote_ip_prefix = "0.0.0.0/0"
+  }
+
+  rules {
+    direction       = "outbound"
+    protocol        = "any"
+    port            = ""
+    remote_ip_prefix = "0.0.0.0/0"
+  }
+}
+
+# CRM Server
+resource "timeweb_server" "crm" {
+  name       = "crm-server"
+  image_id   = data.timeweb_images.ubuntu.images[0].id
+  firewall_ids = [timeweb_firewall.main.id]
+  ssh_keys_ids = [timeweb_ssh_key.my_key.id]
+  local_network_id = timeweb_network.main.id
+  local_subnet_id = timeweb_subnet.main.id
+
+  configuration {
+    cpus = 2
+    ram  = 2048
+    disk = 20
+    core_fraction = 100
+  }
+}
+
+# Internet Shop Server
+resource "timeweb_server" "internet_shop" {
+  name       = "internet-shop-server"
+  image_id   = data.timeweb_images.ubuntu.images[0].id
+  firewall_ids = [timeweb_firewall.main.id]
+  ssh_keys_ids = [timeweb_ssh_key.my_key.id]
+  local_network_id = timeweb_network.main.id
+  local_subnet_id = timeweb_subnet.main.id
+
+  configuration {
+    cpus = 2
+    ram  = 2048
+    disk = 20
+    core_fraction = 100
+  }
+}
+
+# Outputs
+output "crm_public_ip" {
+  value = timeweb_server.crm.public_ipv4_address
+}
+
+output "internet_shop_public_ip" {
+  value = timeweb_server.internet_shop.public_ipv4_address
+}

@@ -1,0 +1,122 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Source: Get Ubuntu 22.04 LTS Image ID
+data "twc_image" "ubuntu_22_04" {
+  name = "Ubuntu 22.04 LTS"
+  type = "os"
+}
+
+# Resource: SSH Key
+resource "twc_ssh_key" "my_ssh_key" {
+  name       = "my-default-ssh-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Resource: VPC Network
+resource "twc_vpc" "main_vpc" {
+  name = "main-application-vpc"
+}
+
+# Resource: VPC Subnet
+resource "twc_vpc_subnet" "main_subnet" {
+  name    = "main-application-subnet"
+  vpc_id  = twc_vpc.main_vpc.id
+  cidr    = "10.0.0.0/24"
+  gateway = "10.0.0.1"
+}
+
+# Resource: Security Group
+resource "twc_vpc_security_group" "web_sg" {
+  name   = "web-access-security-group"
+  vpc_id = twc_vpc.main_vpc.id
+}
+
+# Resource: Security Group Rule - Allow SSH Inbound (22/TCP)
+resource "twc_vpc_security_group_rule" "ssh_inbound" {
+  security_group_id    = twc_vpc_security_group.web_sg.id
+  direction            = "ingress"
+  protocol             = "tcp"
+  port_range           = "22"
+  source_ip_cidr_block = "0.0.0.0/0"
+  description          = "Allow SSH from anywhere"
+}
+
+# Resource: Security Group Rule - Allow HTTP Inbound (80/TCP)
+resource "twc_vpc_security_group_rule" "http_inbound" {
+  security_group_id    = twc_vpc_security_group.web_sg.id
+  direction            = "ingress"
+  protocol             = "tcp"
+  port_range           = "80"
+  source_ip_cidr_block = "0.0.0.0/0"
+  description          = "Allow HTTP from anywhere"
+}
+
+# Resource: Security Group Rule - Allow HTTPS Inbound (443/TCP)
+resource "twc_vpc_security_group_rule" "https_inbound" {
+  security_group_id    = twc_vpc_security_group.web_sg.id
+  direction            = "ingress"
+  protocol             = "tcp"
+  port_range           = "443"
+  source_ip_cidr_block = "0.0.0.0/0"
+  description          = "Allow HTTPS from anywhere"
+}
+
+# Resource: Security Group Rule - Allow All Outbound
+resource "twc_vpc_security_group_rule" "all_outbound" {
+  security_group_id         = twc_vpc_security_group.web_sg.id
+  direction                 = "egress"
+  protocol                  = "any"
+  port_range                = "1-65535"
+  destination_ip_cidr_block = "0.0.0.0/0"
+  description               = "Allow all outbound traffic"
+}
+
+# Resource: CRM Server VM
+resource "twc_server" "crm_server" {
+  name           = "crm-server"
+  cpu            = 2
+  ram            = 2048 # 2GB
+  disk           = 20   # 20GB
+  os_id          = data.twc_image.ubuntu_22_04.id
+  public_ipv4    = true
+  ssh_key_ids    = [twc_ssh_key.my_ssh_key.id]
+  vpc_id         = twc_vpc.main_vpc.id
+  vpc_subnet_id  = twc_vpc_subnet.main_subnet.id
+  security_group_ids = [twc_vpc_security_group.web_sg.id]
+}
+
+# Resource: Online Shop Server VM
+resource "twc_server" "shop_server" {
+  name           = "shop-server"
+  cpu            = 2
+  ram            = 2048 # 2GB
+  disk           = 20   # 20GB
+  os_id          = data.twc_image.ubuntu_22_04.id
+  public_ipv4    = true
+  ssh_key_ids    = [twc_ssh_key.my_ssh_key.id]
+  vpc_id         = twc_vpc.main_vpc.id
+  vpc_subnet_id  = twc_vpc_subnet.main_subnet.id
+  security_group_ids = [twc_vpc_security_group.web_sg.id]
+}
+
+# Output: Public IP of CRM Server
+output "crm_server_public_ip" {
+  description = "The public IPv4 address of the CRM server."
+  value       = twc_server.crm_server.public_ipv4_address
+}
+
+# Output: Public IP of Online Shop Server
+output "shop_server_public_ip" {
+  description = "The public IPv4 address of the Online Shop server."
+  value       = twc_server.shop_server.public_ipv4_address
+}

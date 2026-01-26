@@ -1,0 +1,113 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Sources
+data "timeweb_image" "ubuntu_2204" {
+  filter {
+    name   = "ubuntu"
+    values = ["22.04"]
+  }
+}
+
+# SSH Key Resource
+resource "timeweb_ssh_key" "default" {
+  name       = "my-ssh-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Network and Subnet
+resource "timeweb_network" "main" {
+  name = "main-network"
+}
+
+resource "timeweb_subnet" "main" {
+  network_id = timeweb_network.main.id
+  cidr       = "10.0.0.0/24"
+}
+
+# Firewall Rules
+resource "timeweb_firewall" "main" {
+  name = "main-firewall"
+  
+  rule {
+    direction = "ingress"
+    protocol  = "tcp"
+    port_min  = 22
+    port_max  = 22
+    cidr      = ["0.0.0.0/0"]
+  }
+  
+  rule {
+    direction = "ingress"
+    protocol  = "tcp"
+    port_min  = 80
+    port_max  = 80
+    cidr      = ["0.0.0.0/0"]
+  }
+  
+  rule {
+    direction = "ingress"
+    protocol  = "tcp"
+    port_min  = 443
+    port_max  = 443
+    cidr      = ["0.0.0.0/0"]
+  }
+  
+  rule {
+    direction = "egress"
+    protocol  = "all"
+    cidr      = ["0.0.0.0/0"]
+  }
+}
+
+# CRM Server
+resource "timeweb_server" "crm" {
+  name      = "crm-server"
+  image_id  = data.timeweb_image.ubuntu_2204.id
+  cpu       = 2
+  ram       = 2048
+  disk_size = 20
+  
+  ssh_keys_ids = [timeweb_ssh_key.default.id]
+  
+  network {
+    subnet_id = timeweb_subnet.main.id
+  }
+  
+  firewall_ids = [timeweb_firewall.main.id]
+}
+
+# Интернет-магазин Server
+resource "timeweb_server" "shop" {
+  name      = "shop-server"
+  image_id  = data.timeweb_image.ubuntu_2204.id
+  cpu       = 2
+  ram       = 2048
+  disk_size = 20
+  
+  ssh_keys_ids = [timeweb_ssh_key.default.id]
+  
+  network {
+    subnet_id = timeweb_subnet.main.id
+  }
+  
+  firewall_ids = [timeweb_firewall.main.id]
+}
+
+# Outputs
+output "crm_public_ip" {
+  value = timeweb_server.crm.public_ipv4
+}
+
+output "shop_public_ip" {
+  value = timeweb_server.shop.public_ipv4
+}

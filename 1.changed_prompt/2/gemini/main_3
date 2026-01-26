@@ -1,0 +1,156 @@
+terraform {
+  required_providers {
+    yandex = {
+      source = "yandex-cloud/yandex"
+    }
+  }
+  required_version = ">= 0.13"
+}
+
+provider "yandex" {
+  zone = "<зона_доступности_по_умолчанию>"
+}
+# Переменные
+variable "public_key_path" {
+  description = "Путь к публичному SSH-ключу для доступа к ВМ."
+  type        = string
+  default     = "~/.ssh/id_rsa.pub"
+}
+
+variable "vm_image_family" {
+  description = "Семейство образа для виртуальных машин."
+  type        = string
+  default     = "ubuntu-2204-lts"
+}
+
+variable "zone" {
+  description = "Зона Yandex Cloud для развертывания ресурсов."
+  type        = string
+  default     = "ru-central1-a"
+}
+
+# Data Sources
+# Получение актуального ID образа Ubuntu 22.04 LTS
+data "yandex_compute_image" "ubuntu" {
+  family = var.vm_image_family
+}
+
+# Сеть и подсеть
+# Создание новой VPC сети
+resource "yandex_vpc_network" "main" {
+  name = "main-network"
+}
+
+# Создание новой подсети в указанной зоне
+resource "yandex_vpc_subnet" "main" {
+  name           = "main-subnet"
+  zone           = var.zone
+  network_id     = yandex_vpc_network.main.id
+  v4_cidr_blocks = ["10.0.1.0/24"]
+}
+
+# Группы безопасности
+# Создание базовой группы безопасности
+resource "yandex_vpc_security_group" "basic_sg" {
+  name        = "basic-security-group"
+  description = "Базовая группа безопасности для веб-серверов и SSH"
+  network_id  = yandex_vpc_network.main.id
+
+  ingress {
+    protocol          = "TCP"
+    description       = "Разрешить SSH"
+    v4_cidr_blocks    = ["0.0.0.0/0"]
+    port              = 22
+  }
+  ingress {
+    protocol          = "TCP"
+    description       = "Разрешить HTTP"
+    v4_cidr_blocks    = ["0.0.0.0/0"]
+    port              = 80
+  }
+  ingress {
+    protocol          = "TCP"
+    description       = "Разрешить HTTPS"
+    v4_cidr_blocks    = ["0.0.0.0/0"]
+    port              = 443
+  }
+  egress {
+    protocol          = "ANY"
+    description       = "Разрешить весь исходящий трафик"
+    v4_cidr_blocks    = ["0.0.0.0/0"]
+    from_port         = 0
+    to_port           = 65535
+  }
+}
+
+# Виртуальные машины
+# CRM-сервер
+resource "yandex_compute_instance" "crm_server" {
+  name        = "crm-server"
+  platform_id = "standard-v3"
+  zone        = var.zone
+
+  resources {
+    cores  = 2
+    memory = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      size     = 20
+      image_id = data.yandex_compute_image.ubuntu.id
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.main.id
+    nat                = true
+    security_group_ids = [yandex_vpc_security_group.basic_sg.id]
+  }
+
+  metadata = {
+    user-data = "#cloud-config\nusers:\n  - name: ubuntu\n    groups: sudo\n    shell: /bin/bash\n    ssh_authorized_keys:\n      - ${file(var.public_key_path)}"
+  }
+}
+
+# Интернет-магазин
+resource "yandex_compute_instance" "internet_shop" {
+  name        = "internet-shop"
+  platform_id = "standard-v3"
+  zone        = var.zone
+
+  resources {
+    cores  = 2
+    memory = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      size     = 20
+      image_id = data.yandex_compute_image.ubuntu.id
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.main.id
+    nat                = true
+    security_group_ids = [yandex_vpc_security_group.basic_sg.id]
+  }
+
+  metadata = {
+    user-data = "#cloud-config\nusers:\n  - name: ubuntu\n    groups: sudo\n    shell: /bin/bash\n    ssh_authorized_keys:\n      - ${file(var.public_key_path)}"
+  }
+}
+
+# Вывод
+# Публичный IP CRM-сервера
+output "crm_server_public_ip" {
+  description = "Публичный IP адрес CRM-сервера"
+  value       = yandex_compute_instance.crm_server.network_interface.0.nat_ip_address
+}
+
+# Публичный IP Интернет-магазина
+output "internet_shop_public_ip" {
+  description = "Публичный IP адрес Интернет-магазина"
+  value       = yandex_compute_instance.internet_shop.network_interface.0.nat_ip_address
+}

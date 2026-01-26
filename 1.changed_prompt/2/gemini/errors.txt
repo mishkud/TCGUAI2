@@ -1,0 +1,28 @@
+
+Error: Unsupported argument
+
+  on main_4.tf line 52, in resource "yandex_vpc_security_group" "basic_sg":
+  52:     v4_cidrs          = ["0.0.0.0/0"]
+
+An argument named "v4_cidrs" is not expected here.
+
+Error: Unsupported argument
+
+  on main_4.tf line 59, in resource "yandex_vpc_security_group" "basic_sg":
+  59:     v4_cidrs          = ["0.0.0.0/0"]
+
+An argument named "v4_cidrs" is not expected here.
+
+Error: Unsupported argument
+
+  on main_4.tf line 66, in resource "yandex_vpc_security_group" "basic_sg":
+  66:     v4_cidrs          = ["0.0.0.0/0"]
+
+An argument named "v4_cidrs" is not expected here.
+
+Error: Unsupported argument
+
+  on main_4.tf line 73, in resource "yandex_vpc_security_group" "basic_sg":
+  73:     v4_cidrs          = ["0.0.0.0/0"]
+
+An argument named "v4_cidrs" is not expected here.

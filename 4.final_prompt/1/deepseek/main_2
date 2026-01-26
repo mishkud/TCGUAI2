@@ -1,0 +1,144 @@
+terraform {
+  required_providers {
+    yandex = {
+      source = "yandex-cloud/yandex"
+    }
+  }
+  required_version = ">= 0.13"
+}
+
+provider "yandex" {
+  zone = "<зона_доступности_по_умолчанию>"
+}
+# Переменные
+variable "crm_server_name" {
+  default = "crm-server"
+}
+
+variable "eshop_server_name" {
+  default = "e-shop-server"
+}
+
+variable "vm_user" {
+  default = "ubuntu"
+}
+
+# Данные
+data "yandex_compute_image" "ubuntu_22" {
+  family = "ubuntu-2204-lts"
+}
+
+# Общая сеть
+resource "yandex_vpc_network" "common_net" {
+  name = "common-network"
+}
+
+# Подсеть
+resource "yandex_vpc_subnet" "common_subnet" {
+  name           = "common-subnet"
+  zone           = "ru-central1-a"
+  network_id     = yandex_vpc_network.common_net.id
+  v4_cidr_blocks = ["192.168.10.0/24"]
+}
+
+# Группа безопасности
+resource "yandex_vpc_security_group" "common_sg" {
+  name        = "common-security-group"
+  network_id  = yandex_vpc_network.common_net.id
+
+  ingress {
+    protocol       = "TCP"
+    description    = "SSH"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+    port           = 22
+  }
+
+  ingress {
+    protocol       = "TCP"
+    description    = "HTTP"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+    port           = 80
+  }
+
+  ingress {
+    protocol       = "TCP"
+    description    = "HTTPS"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+    port           = 443
+  }
+
+  egress {
+    protocol       = "ANY"
+    description    = "All outgoing traffic"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# CRM-сервер
+resource "yandex_compute_instance" "crm_server" {
+  name        = var.crm_server_name
+  platform_id = "standard-v3"
+  zone        = "ru-central1-a"
+
+  resources {
+    cores  = 2
+    memory = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.ubuntu_22.id
+      size     = 20
+      type     = "network-ssd"
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.common_subnet.id
+    security_group_ids = [yandex_vpc_security_group.common_sg.id]
+    nat                = true
+  }
+
+  metadata = {
+    ssh-keys = "${var.vm_user}:${file("~/.ssh/id_rsa.pub")}"
+  }
+}
+
+# Интернет-магазин
+resource "yandex_compute_instance" "eshop_server" {
+  name        = var.eshop_server_name
+  platform_id = "standard-v3"
+  zone        = "ru-central1-a"
+
+  resources {
+    cores  = 2
+    memory = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.ubuntu_22.id
+      size     = 20
+      type     = "network-ssd"
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.common_subnet.id
+    security_group_ids = [yandex_vpc_security_group.common_sg.id]
+    nat                = true
+  }
+
+  metadata = {
+    ssh-keys = "${var.vm_user}:${file("~/.ssh/id_rsa.pub")}"
+  }
+}
+
+# Выводы
+output "crm_server_public_ip" {
+  value = yandex_compute_instance.crm_server.network_interface.0.nat_ip_address
+}
+
+output "eshop_server_public_ip" {
+  value = yandex_compute_instance.eshop_server.network_interface.0.nat_ip_address
+}

@@ -1,0 +1,135 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Получение данных об образе Ubuntu 22.04
+data "twc_images" "ubuntu_22" {
+  location   = "ru-1"
+  os_family  = "ubuntu"
+  os_version = 22.04
+}
+
+# Получение данных о внешней подсети для публичного IP
+data "twc_subnets" "external" {
+  location = "ru-1"
+  type     = "external"
+}
+
+# Загрузка SSH ключа
+resource "twc_ssh_key" "my_key" {
+  name       = "my-ssh-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+  location   = "ru-1"
+}
+
+# Создание приватной сети
+resource "twc_network" "common_net" {
+  name     = "common-network"
+  type     = "isolated"
+  location = "ru-1"
+}
+
+# Создание подсети в приватной сети
+resource "twc_subnet" "common_subnet" {
+  network_id      = twc_network.common_net.id
+  v4_cidr_blocks  = ["10.20.0.0/24"]
+  location        = "ru-1"
+}
+
+# Настройки Security Group
+resource "twc_security_group" "sg" {
+  name     = "allow-inbound"
+  location = "ru-1"
+
+  rules = [
+    # Входящий трафик на порт 22 (SSH)
+    {
+      direction   = "ingress"
+      protocol    = "tcp"
+      port        = "22"
+      cidr_blocks = ["0.0.0.0/0"]
+    },
+    # Входящий трафик на порт 80 (HTTP)
+    {
+      direction   = "ingress"
+      protocol    = "tcp"
+      port        = "80"
+      cidr_blocks = ["0.0.0.0/0"]
+    },
+    # Входящий трафик на порт 443 (HTTPS)
+    {
+      direction   = "ingress"
+      protocol    = "tcp"
+      port        = "443"
+      cidr_blocks = ["0.0.0.0/0"]
+    },
+    # Исходящий трафик весь
+    {
+      direction   = "egress"
+      protocol    = "-1"
+      port        = ""
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+  ]
+}
+
+# Виртуальная машина CRM-сервер
+resource "twc_server" "crm" {
+  name               = "crm-server"
+  os_id              = data.twc_images.ubuntu_22.os_id
+  location           = "ru-1"
+  ssh_key_ids        = [twc_ssh_key.my_key.id]
+  security_group_ids = [twc_security_group.sg.id]
+
+  config {
+    cpus      = 2
+    ram       = 2048
+    disk      = 20480
+    local_ipv4 = true
+
+    networks = [
+      twc_subnet.common_subnet.id,
+      data.twc_subnets.external.id
+    ]
+  }
+}
+
+# Виртуальная машина Интернет-магазин
+resource "twc_server" "shop" {
+  name               = "shop-server"
+  os_id              = data.twc_images.ubuntu_22.os_id
+  location           = "ru-1"
+  ssh_key_ids        = [twc_ssh_key.my_key.id]
+  security_group_ids = [twc_security_group.sg.id]
+
+  config {
+    cpus      = 2
+    ram       = 2048
+    disk      = 20480
+    local_ipv4 = true
+
+    networks = [
+      twc_subnet.common_subnet.id,
+      data.twc_subnets.external.id
+    ]
+  }
+}
+
+# Вывод публичных IP адресов
+output "crm_public_ip" {
+  description = "Публичный IP адрес CRM-сервера"
+  value       = [for net in twc_server.crm.config[0].networks : net.v4 if net.type == "external"][0]
+}
+
+output "shop_public_ip" {
+  description = "Публичный IP адрес сервера Интернет-магазина"
+  value       = [for net in twc_server.shop.config[0].networks : net.v4 if net.type == "external"][0]
+}

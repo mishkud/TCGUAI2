@@ -1,0 +1,198 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+# Data Source: Ubuntu 22.04 LTS Image
+data "vkcs_images_image_v2" "ubuntu_2204" {
+  name   = "Ubuntu 22.04 LTS"
+  status = "active"
+}
+
+# Data Source: External Network (for router and floating IPs)
+data "vkcs_networking_network_v2" "external" {
+  external = true
+}
+
+# Network: Main Internal Network
+resource "vkcs_networking_network_v2" "main_network" {
+  name           = "iac-main-network"
+  admin_state_up = true
+}
+
+# Subnet: Main Internal Subnet
+resource "vkcs_networking_subnet_v2" "main_subnet" {
+  network_id = vkcs_networking_network_v2.main_network.id
+  cidr       = "192.168.1.0/24"
+  ip_version = 4
+  name       = "iac-main-subnet"
+  gateway_ip = "192.168.1.1"
+}
+
+# Router: Connect internal network to external network
+resource "vkcs_networking_router_v2" "main_router" {
+  name           = "iac-main-router"
+  admin_state_up = true
+  external_gateway_info {
+    network_id = data.vkcs_networking_network_v2.external.id
+  }
+}
+
+# Router Interface: Attach subnet to router
+resource "vkcs_networking_router_interface_v2" "router_interface" {
+  router_id = vkcs_networking_router_v2.main_router.id
+  subnet_id = vkcs_networking_subnet_v2.main_subnet.id
+}
+
+# Security Group: Basic rules
+resource "vkcs_networking_secgroup_v2" "basic_sg" {
+  name        = "iac-basic-sg"
+  description = "Basic security group for SSH, HTTP, HTTPS access"
+}
+
+# Security Group Rule: Allow SSH (Port 22 TCP Ingress)
+resource "vkcs_networking_secgroup_rule_v2" "ssh_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup_v2.basic_sg.id
+}
+
+# Security Group Rule: Allow HTTP (Port 80 TCP Ingress)
+resource "vkcs_networking_secgroup_rule_v2" "http_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup_v2.basic_sg.id
+}
+
+# Security Group Rule: Allow HTTPS (Port 443 TCP Ingress)
+resource "vkcs_networking_secgroup_rule_v2" "https_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup_v2.basic_sg.id
+}
+
+# Security Group Rule: Allow All Egress
+resource "vkcs_networking_secgroup_rule_v2" "all_egress" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  protocol          = "any"
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup_v2.basic_sg.id
+}
+
+# Key Pair: For SSH access to VMs
+resource "vkcs_compute_keypair_v2" "ssh_key" {
+  name       = "iac-ssh-key"
+  public_key = file(pathexpand("~/.ssh/id_rsa.pub"))
+}
+
+# Floating IP: For CRM-server
+resource "vkcs_networking_floatingip_v2" "crm_fip" {
+  pool = data.vkcs_networking_network_v2.external.name
+}
+
+# Floating IP: For Internet-shop
+resource "vkcs_networking_floatingip_v2" "shop_fip" {
+  pool = data.vkcs_networking_network_v2.external.name
+}
+
+# Virtual Machine: CRM-server
+resource "vkcs_compute_instance_v2" "crm_server" {
+  name        = "crm-server"
+  image_id    = data.vkcs_images_image_v2.ubuntu_2204.id
+  flavor_name = "Standard-2-2048" # 2 vCPU, 2GB RAM. Adjust if this flavor name is not available.
+  key_pair    = vkcs_compute_keypair_v2.ssh_key.name
+
+  network {
+    uuid = vkcs_networking_network_v2.main_network.id
+  }
+
+  block_device {
+    uuid                  = data.vkcs_images_image_v2.ubuntu_2204.id
+    source_type           = "image"
+    destination_type      = "volume"
+    volume_size           = 20 # 20GB SSD
+    boot_index            = 0
+    delete_on_termination = true
+  }
+
+  security_groups = [vkcs_networking_secgroup_v2.basic_sg.name]
+}
+
+# Virtual Machine: Internet-shop
+resource "vkcs_compute_instance_v2" "internet_shop" {
+  name        = "internet-shop"
+  image_id    = data.vkcs_images_image_v2.ubuntu_2204.id
+  flavor_name = "Standard-2-2048" # 2 vCPU, 2GB RAM. Adjust if this flavor name is not available.
+  key_pair    = vkcs_compute_keypair_v2.ssh_key.name
+
+  network {
+    uuid = vkcs_networking_network_v2.main_network.id
+  }
+
+  block_device {
+    uuid                  = data.vkcs_images_image_v2.ubuntu_2204.id
+    source_type           = "image"
+    destination_type      = "volume"
+    volume_size           = 20 # 20GB SSD
+    boot_index            = 0
+    delete_on_termination = true
+  }
+
+  security_groups = [vkcs_networking_secgroup_v2.basic_sg.name]
+}
+
+# Associate Floating IP with CRM-server
+resource "vkcs_compute_floatingip_associate_v2" "crm_fip_associate" {
+  floating_ip = vkcs_networking_floatingip_v2.crm_fip.address
+  instance_id = vkcs_compute_instance_v2.crm_server.id
+}
+
+# Associate Floating IP with Internet-shop
+resource "vkcs_compute_floatingip_associate_v2" "shop_fip_associate" {
+  floating_ip = vkcs_networking_floatingip_v2.shop_fip.address
+  instance_id = vkcs_compute_instance_v2.internet_shop.id
+}
+
+# Outputs: Public IP addresses
+output "crm_server_public_ip" {
+  description = "The public IP address of the CRM server."
+  value       = vkcs_networking_floatingip_v2.crm_fip.address
+}
+
+output "internet_shop_public_ip" {
+  description = "The public IP address of the Internet-shop server."
+  value       = vkcs_networking_floatingip_v2.shop_fip.address
+}

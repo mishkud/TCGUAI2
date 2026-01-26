@@ -1,0 +1,85 @@
+
+Error: Failed to query available provider packages
+
+Could not retrieve the list of available versions for provider
+hashicorp/timeweb: provider registry.terraform.io/hashicorp/timeweb was not
+found in any of the search locations
+
+  - provider mirror at https://terraform-mirror.yandexcloud.net/
+
+Error: Failed to query available provider packages
+
+Could not retrieve the list of available versions for provider
+hashicorp/timeweb: provider registry.terraform.io/hashicorp/timeweb was not
+found in any of the search locations
+
+  - provider mirror at https://terraform-mirror.yandexcloud.net/
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Duplicate required providers configuration
+
+  on main_3.tf line 14, in terraform:
+  14:   required_providers {
+
+A module may have only one required providers configuration. The required
+providers were previously configured at main_3.tf:2,3-21.
+
+Error: Duplicate required providers configuration
+
+  on main_3.tf line 14, in terraform:
+  14:   required_providers {
+
+A module may have only one required providers configuration. The required
+providers were previously configured at main_3.tf:2,3-21.
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Duplicate required providers configuration
+
+  on main_4.tf line 14, in terraform:
+  14:   required_providers {
+
+A module may have only one required providers configuration. The required
+providers were previously configured at main_4.tf:2,3-21.
+
+Error: Duplicate required providers configuration
+
+  on main_4.tf line 14, in terraform:
+  14:   required_providers {
+
+A module may have only one required providers configuration. The required
+providers were previously configured at main_4.tf:2,3-21.
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Duplicate required providers configuration
+
+  on main_5.tf line 14, in terraform:
+  14:   required_providers {
+
+A module may have only one required providers configuration. The required
+providers were previously configured at main_5.tf:2,3-21.
+
+Error: Duplicate required providers configuration
+
+  on main_5.tf line 14, in terraform:
+  14:   required_providers {
+
+A module may have only one required providers configuration. The required
+providers were previously configured at main_5.tf:2,3-21.

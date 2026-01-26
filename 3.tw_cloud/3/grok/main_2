@@ -1,0 +1,100 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+#Data Source for Ubuntu 22.04 Image
+data "twc_images" "ubuntu_22_04" {
+  name = "ubuntu-22.04"
+}
+
+#Resource for SSH Key
+resource "twc_ssh_key" "main" {
+  name      = "my_ssh_key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+#Resource for VPC
+resource "twc_vpc" "main" {
+  name    = "shared_vpc"
+  subnets = [
+    {
+      name = "shared_subnet"
+      cidr = "192.168.1.0/24"
+    }
+  ]
+}
+
+#Resource for Security Group
+resource "twc_security_group" "main" {
+  name = "web_sg"
+
+  rule {
+    direction = "ingress"
+    protocol  = "tcp"
+    port      = "22"
+    cidr      = "0.0.0.0/0"
+  }
+
+  rule {
+    direction = "ingress"
+    protocol  = "tcp"
+    port      = "80"
+    cidr      = "0.0.0.0/0"
+  }
+
+  rule {
+    direction = "ingress"
+    protocol  = "tcp"
+    port      = "443"
+    cidr      = "0.0.0.0/0"
+  }
+
+  rule {
+    direction = "egress"
+    protocol  = "all"
+    cidr      = "0.0.0.0/0"
+  }
+}
+
+#Resource for CRM Server
+resource "twc_server" "crm" {
+  name                 = "crm-server"
+  cpu                  = 2
+  ram                  = 2048
+  disk                 = 20
+  disk_type            = "ssd"
+  os_id                = data.twc_images.ubuntu_22_04.images[0].id
+  vpc_id               = twc_vpc.main.id
+  security_group_ids   = [twc_security_group.main.id]
+  ssh_key_ids          = [twc_ssh_key.main.id]
+}
+
+#Resource for Online Shop Server
+resource "twc_server" "shop" {
+  name                 = "shop-server"
+  cpu                  = 2
+  ram                  = 2048
+  disk                 = 20
+  disk_type            = "ssd"
+  os_id                = data.twc_images.ubuntu_22_04.images[0].id
+  vpc_id               = twc_vpc.main.id
+  security_group_ids   = [twc_security_group.main.id]
+  ssh_key_ids          = [twc_ssh_key.main.id]
+}
+
+#Outputs
+output "crm_public_ip" {
+  value = twc_server.crm.network[0].ipv4_address
+}
+
+output "shop_public_ip" {
+  value = twc_server.shop.network[0].ipv4_address
+}

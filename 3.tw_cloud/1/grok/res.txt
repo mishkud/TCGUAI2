@@ -1,0 +1,15 @@
+main_1.tf
+Error: failed to install provider
+
+main_2.tf
+Error: failed to install provider
+
+main_3.tf
+Error: failed to install provider
+
+main_4.tf
+Error: failed to install provider
+
+main_5.tf
+Error: failed to install provider
+

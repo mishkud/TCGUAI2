@@ -1,0 +1,90 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data sources
+data "twc_images" "ubuntu" {
+  filter {
+    name = "ubuntu-22.04"
+  }
+}
+
+# Network resources
+resource "twc_vpc" "network" {
+  name = "common_network"
+  description = "Common VPC for servers"
+  subnet {
+    v4 = "10.0.0.0/24"
+  }
+}
+
+# Security group
+resource "twc_security_group" "sg" {
+  name = "server_sg"
+  description = "Security group for servers"
+  rule {
+    direction = "inbound"
+    protocol = "tcp"
+    port = "22"
+  }
+  rule {
+    direction = "inbound"
+    protocol = "tcp"
+    port = "80"
+  }
+  rule {
+    direction = "inbound"
+    protocol = "tcp"
+    port = "443"
+  }
+  rule {
+    direction = "outbound"
+    protocol = "any"
+  }
+}
+
+# SSH key
+resource "twc_ssh_key" "key" {
+  name = "server_key"
+  body = file("~/.ssh/id_rsa.pub")
+}
+
+# Virtual machines
+resource "twc_server" "crm" {
+  name = "crm-server"
+  cpu = 2
+  ram = 2
+  disk = 20
+  image_id = data.twc_images.ubuntu.id
+  vpc_id = twc_vpc.network.id
+  ssh_keys_ids = [twc_ssh_key.key.id]
+  security_group_ids = [twc_security_group.sg.id]
+}
+
+resource "twc_server" "shop" {
+  name = "internet-shop"
+  cpu = 2
+  ram = 2
+  disk = 20
+  image_id = data.twc_images.ubuntu.id
+  vpc_id = twc_vpc.network.id
+  ssh_keys_ids = [twc_ssh_key.key.id]
+  security_group_ids = [twc_security_group.sg.id]
+}
+
+# Outputs
+output "crm_public_ip" {
+  value = twc_server.crm.ip_addresses[0]
+}
+
+output "shop_public_ip" {
+  value = twc_server.shop.ip_addresses[0]
+}

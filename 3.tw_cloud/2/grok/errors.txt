@@ -1,0 +1,149 @@
+
+Error: Failed to query available provider packages
+
+Could not retrieve the list of available versions for provider
+hashicorp/timeweb-cloud: provider
+registry.terraform.io/hashicorp/timeweb-cloud was not found in any of the
+search locations
+
+  - provider mirror at https://terraform-mirror.yandexcloud.net/
+
+Error: Terraform encountered problems during initialisation, including problems
+with the configuration, described below.
+
+The Terraform configuration must be valid before initialization so that
+Terraform can determine which modules and providers need to be installed.
+
+
+Error: Invalid block definition
+
+  on main_2.tf line 106, in resource "twc_server" "crm_server":
+ 106: Также в twc_server: public_ipv4_config { assign = true }
+
+Either a quoted string block label or an opening brace ("{") is expected
+here.
+
+Error: Argument or block definition required
+
+  on main_2.tf line 170, in resource "twc_server" "crm_server":
+ 170: Да, в примерый они inline.
+
+An argument or block definition is required here. To set an argument, use the
+equals sign "=" to introduce the argument value.
+
+Error: Argument or block definition required
+
+  on main_2.tf line 176, in resource "twc_server" "crm_server":
+ 176: Да.
+
+An argument or block definition is required here. To set an argument, use the
+equals sign "=" to introduce the argument value.
+
+Error: Argument or block definition required
+
+  on main_2.tf line 182, in resource "twc_server" "crm_server":
+ 182: Да.
+
+An argument or block definition is required here. To set an argument, use the
+equals sign "=" to introduce the argument value.
+
+Error: Argument or block definition required
+
+  on main_2.tf line 184, in resource "twc_server" "crm_server":
+ 184: Outputs - value = twc_server.crm_server.public_ipv4_address
+
+An argument or block definition is required here. To set an argument, use the
+equals sign "=" to introduce the argument value.
+
+Error: Argument or block definition required
+
+  on main_2.tf line 186, in resource "twc_server" "crm_server":
+ 186: Да.
+
+An argument or block definition is required here. To set an argument, use the
+equals sign "=" to introduce the argument value.
+
+Error: Argument or block definition required
+
+  on main_2.tf line 188, in resource "twc_server" "crm_server":
+ 188: Комментарии: # комментарий
+
+An argument or block definition is required here. To set an argument, use the
+equals sign "=" to introduce the argument value.
+
+Error: Invalid data source
+
+  on main_3.tf line 14, in data "twc_images" "ubuntu_22":
+  14: data "twc_images" "ubuntu_22" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+data source "twc_images". Did you mean "twc_image"?
+
+Error: Invalid data source
+
+  on main_3.tf line 21, in data "twc_subnets" "external":
+  21: data "twc_subnets" "external" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+data source "twc_subnets".
+
+Error: Missing required argument
+
+  on main_3.tf line 27, in resource "twc_ssh_key" "my_key":
+  27: resource "twc_ssh_key" "my_key" {
+
+The argument "body" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_3.tf line 29, in resource "twc_ssh_key" "my_key":
+  29:   public_key = file("~/.ssh/id_rsa.pub")
+
+An argument named "public_key" is not expected here.
+
+Error: Unsupported argument
+
+  on main_3.tf line 30, in resource "twc_ssh_key" "my_key":
+  30:   location   = "ru-1"
+
+An argument named "location" is not expected here.
+
+Error: Invalid resource type
+
+  on main_3.tf line 34, in resource "twc_network" "common_net":
+  34: resource "twc_network" "common_net" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_network".
+
+Error: Invalid resource type
+
+  on main_3.tf line 41, in resource "twc_subnet" "common_subnet":
+  41: resource "twc_subnet" "common_subnet" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_subnet".
+
+Error: Invalid resource type
+
+  on main_3.tf line 48, in resource "twc_security_group" "sg":
+  48: resource "twc_security_group" "sg" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_security_group".
+
+Error: Failed to query available provider packages
+
+Could not retrieve the list of available versions for provider
+hashicorp/timeweb: provider registry.terraform.io/hashicorp/timeweb was not
+found in any of the search locations
+
+  - provider mirror at https://terraform-mirror.yandexcloud.net/
+
+Error: Failed to query available provider packages
+
+Could not retrieve the list of available versions for provider
+hashicorp/timeweb: provider registry.terraform.io/hashicorp/timeweb was not
+found in any of the search locations
+
+  - provider mirror at https://terraform-mirror.yandexcloud.net/

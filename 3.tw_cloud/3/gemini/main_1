@@ -1,0 +1,133 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+variable "ssh_public_key_path" {
+  description = "Path to the SSH public key file."
+  type        = string
+  default     = "~/.ssh/id_rsa.pub"
+}
+
+# Data Source для получения ID образа Ubuntu 22.04 LTS
+data "twc_image" "ubuntu_22_04" {
+  name = "Ubuntu 22.04 LTS"
+  type = "os"
+}
+
+# Ресурс SSH-ключа
+resource "twc_ssh_key" "my_ssh_key" {
+  name       = "my-default-ssh-key"
+  public_key = file(var.ssh_public_key_path)
+}
+
+# Ресурс VPC
+resource "twc_vpc" "main_vpc" {
+  name   = "main-iac-vpc"
+  region = "spb" # Санкт-Петербург
+}
+
+# Ресурс подсети VPC
+resource "twc_vpc_subnet" "main_subnet" {
+  name    = "main-iac-subnet"
+  vpc_id  = twc_vpc.main_vpc.id
+  cidr_v4 = "192.168.1.0/24"
+  region  = twc_vpc.main_vpc.region
+}
+
+# Ресурс группы безопасности
+resource "twc_vpc_security_group" "web_access_sg" {
+  name   = "web-access-sg"
+  vpc_id = twc_vpc.main_vpc.id
+  region = twc_vpc.main_vpc.region
+}
+
+# Правило группы безопасности: Входящий SSH (порт 22)
+resource "twc_vpc_security_group_rule" "ssh_inbound" {
+  security_group_id = twc_vpc_security_group.web_access_sg.id
+  direction         = "inbound"
+  protocol          = "tcp"
+  port_range        = "22"
+  cidr_v4           = "0.0.0.0/0"
+}
+
+# Правило группы безопасности: Входящий HTTP (порт 80)
+resource "twc_vpc_security_group_rule" "http_inbound" {
+  security_group_id = twc_vpc_security_group.web_access_sg.id
+  direction         = "inbound"
+  protocol          = "tcp"
+  port_range        = "80"
+  cidr_v4           = "0.0.0.0/0"
+}
+
+# Правило группы безопасности: Входящий HTTPS (порт 443)
+resource "twc_vpc_security_group_rule" "https_inbound" {
+  security_group_id = twc_vpc_security_group.web_access_sg.id
+  direction         = "inbound"
+  protocol          = "tcp"
+  port_range        = "443"
+  cidr_v4           = "0.0.0.0/0"
+}
+
+# Правило группы безопасности: Исходящий весь трафик
+resource "twc_vpc_security_group_rule" "all_outbound" {
+  security_group_id = twc_vpc_security_group.web_access_sg.id
+  direction         = "outbound"
+  protocol          = "all"
+  cidr_v4           = "0.0.0.0/0"
+}
+
+# Ресурс виртуальной машины: CRM-сервер
+resource "twc_server" "crm_server" {
+  name        = "crm-server"
+  image_id    = data.twc_image.ubuntu_22_04.id
+  ram         = 2048 # 2GB
+  cpu         = 2
+  disk        = 20   # 20GB
+  public_ipv4 = true
+  ssh_key_ids = [twc_ssh_key.my_ssh_key.id]
+  region      = twc_vpc.main_vpc.region
+  project_id  = null # Используем проект по умолчанию
+
+  network_interface {
+    subnet_id          = twc_vpc_subnet.main_subnet.id
+    security_group_ids = [twc_vpc_security_group.web_access_sg.id]
+  }
+}
+
+# Ресурс виртуальной машины: Интернет-магазин
+resource "twc_server" "shop_server" {
+  name        = "shop-server"
+  image_id    = data.twc_image.ubuntu_22_04.id
+  ram         = 2048 # 2GB
+  cpu         = 2
+  disk        = 20   # 20GB
+  public_ipv4 = true
+  ssh_key_ids = [twc_ssh_key.my_ssh_key.id]
+  region      = twc_vpc.main_vpc.region
+  project_id  = null # Используем проект по умолчанию
+
+  network_interface {
+    subnet_id          = twc_vpc_subnet.main_subnet.id
+    security_group_ids = [twc_vpc_security_group.web_access_sg.id]
+  }
+}
+
+# Output: Публичный IP CRM-сервера
+output "crm_server_public_ip" {
+  description = "Public IP address of the CRM server."
+  value       = twc_server.crm_server.public_ipv4_address
+}
+
+# Output: Публичный IP сервера Интернет-магазина
+output "shop_server_public_ip" {
+  description = "Public IP address of the Internet Shop server."
+  value       = twc_server.shop_server.public_ipv4_address
+}

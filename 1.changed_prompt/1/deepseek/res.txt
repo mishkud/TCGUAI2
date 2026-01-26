@@ -1,0 +1,15 @@
+main_1.tf
+Error: failed to install provider
+
+main_2.tf
+Success! The configuration is valid.
+
+main_3.tf
+Success! The configuration is valid.
+
+main_4.tf
+Error: failed to install provider
+
+main_5.tf
+Error: failed to install provider
+

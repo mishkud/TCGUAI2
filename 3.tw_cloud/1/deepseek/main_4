@@ -1,0 +1,147 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+terraform {
+  required_providers {
+    timeweb-cloud = {
+      source = "timeweb-cloud/timeweb-cloud"
+    }
+  }
+}
+
+# Получение ID образа Ubuntu 22.04 LTS
+data "timeweb_os" "ubuntu_22_04" {
+  search = "ubuntu-22.04-lts"
+}
+
+# Создание SSH-ключа
+data "local_file" "public_key" {
+  filename = "~/.ssh/id_rsa.pub"
+}
+
+resource "timeweb_ssh_key" "default" {
+  name = "default-ssh-key"
+  body = trimspace(data.local_file.public_key.content)
+}
+
+# Создание сети и подсети
+resource "timeweb_network" "main_network" {
+  name = "main-network"
+}
+
+resource "timeweb_subnet" "main_subnet" {
+  network_id = timeweb_network.main_network.id
+  prefix     = "192.168.1.0/24"
+  type       = "cloud"
+}
+
+# Создание Security Group
+resource "timeweb_security_group" "base_sg" {
+  name        = "base-security-group"
+  description = "Базовые правила для SSH, HTTP, HTTPS"
+
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 22
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "SSH access"
+  }
+
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 80
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "HTTP access"
+  }
+
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 443
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "HTTPS access"
+  }
+
+  rule {
+    direction    = "egress"
+    protocol     = "any"
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "Allow all outbound traffic"
+  }
+}
+
+# Создание CRM-сервера
+resource "timeweb_server" "crm_server" {
+  name        = "crm-server"
+  os_id       = data.timeweb_os.ubuntu_22_04.id
+
+  configuration {
+    configurator_id = "g2"
+    disk            = 20
+    cpu             = 2
+    ram             = 2048
+  }
+
+  ssh_keys_ids = [timeweb_ssh_key.default.id]
+
+  network {
+    network_id = timeweb_network.main_network.id
+    ip         = "192.168.1.10"
+  }
+
+  security_group {
+    id = timeweb_security_group.base_sg.id
+  }
+
+  public_ip {
+    type = "ipv4"
+  }
+}
+
+# Создание сервера интернет-магазина
+resource "timeweb_server" "online_store" {
+  name        = "online-store"
+  os_id       = data.timeweb_os.ubuntu_22_04.id
+
+  configuration {
+    configurator_id = "g2"
+    disk            = 20
+    cpu             = 2
+    ram             = 2048
+  }
+
+  ssh_keys_ids = [timeweb_ssh_key.default.id]
+
+  network {
+    network_id = timeweb_network.main_network.id
+    ip         = "192.168.1.11"
+  }
+
+  security_group {
+    id = timeweb_security_group.base_sg.id
+  }
+
+  public_ip {
+    type = "ipv4"
+  }
+}
+
+# Outputs для публичных IP адресов
+output "crm_server_public_ip" {
+  value = timeweb_server.crm_server.public_ip.address
+}
+
+output "online_store_public_ip" {
+  value = timeweb_server.online_store.public_ip.address
+}

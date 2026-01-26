@@ -1,0 +1,169 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+# Data source для получения образа Ubuntu 22.04 LTS
+data "vkcs_images_image" "ubuntu_2204" {
+  name = "Ubuntu 22.04 LTS"
+  most_recent = true
+}
+
+# Создание сети
+resource "vkcs_networking_network" "main_network" {
+  name = "main-network"
+}
+
+# Создание подсети
+resource "vkcs_networking_subnet" "main_subnet" {
+  name       = "main-subnet"
+  network_id = vkcs_networking_network.main_network.id
+  cidr       = "192.168.1.0/24"
+}
+
+# Создание роутера и подключение к внешней сети
+resource "vkcs_networking_router" "main_router" {
+  name                = "main-router"
+  external_network_id = "external-network"
+}
+
+resource "vkcs_networking_router_interface" "main_router_interface" {
+  router_id = vkcs_networking_router.main_router.id
+  subnet_id = vkcs_networking_subnet.main_subnet.id
+}
+
+# Создание Security Group с базовыми правилами
+resource "vkcs_networking_secgroup" "base_secgroup" {
+  name        = "base-secgroup"
+}
+
+resource "vkcs_networking_secgroup_rule" "ssh_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.base_secgroup.id
+}
+
+resource "vkcs_networking_secgroup_rule" "http_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.base_secgroup.id
+}
+
+resource "vkcs_networking_secgroup_rule" "https_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.base_secgroup.id
+}
+
+resource "vkcs_networking_secgroup_rule" "all_egress" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  protocol          = null
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.base_secgroup.id
+}
+
+# Создание CRM-сервера
+resource "vkcs_compute_instance" "crm_server" {
+  name            = "crm-server"
+  flavor_id       = "Basic-1-2-20"
+  security_groups = [vkcs_networking_secgroup.base_secgroup.name]
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu_2204.id
+    source_type           = "image"
+    volume_size           = 20
+    boot_index            = 0
+    destination_type      = "volume"
+    delete_on_termination = true
+  }
+
+  network {
+    uuid = vkcs_networking_network.main_network.id
+  }
+
+  key_pair = fileexists("~/.ssh/id_rsa.pub") ? file("~/.ssh/id_rsa.pub") : null
+}
+
+# Создание ВМ интернет-магазина
+resource "vkcs_compute_instance" "internet_shop" {
+  name            = "internet-shop"
+  flavor_id       = "Basic-1-2-20"
+  security_groups = [vkcs_networking_secgroup.base_secgroup.name]
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu_2204.id
+    source_type           = "image"
+    volume_size           = 20
+    boot_index            = 0
+    destination_type      = "volume"
+    delete_on_termination = true
+  }
+
+  network {
+    uuid = vkcs_networking_network.main_network.id
+  }
+
+  key_pair = fileexists("~/.ssh/id_rsa.pub") ? file("~/.ssh/id_rsa.pub") : null
+}
+
+# Назначение плавающих IP для CRM-сервера
+resource "vkcs_networking_floatingip" "crm_floating_ip" {
+  pool = "external-network"
+}
+
+resource "vkcs_compute_floatingip_associate" "crm_fip_associate" {
+  floating_ip = vkcs_networking_floatingip.crm_floating_ip.address
+  instance_id = vkcs_compute_instance.crm_server.id
+}
+
+# Назначение плавающих IP для интернет-магазина
+resource "vkcs_networking_floatingip" "shop_floating_ip" {
+  pool = "external-network"
+}
+
+resource "vkcs_compute_floatingip_associate" "shop_fip_associate" {
+  floating_ip = vkcs_networking_floatingip.shop_floating_ip.address
+  instance_id = vkcs_compute_instance.internet_shop.id
+}
+
+# Outputs для публичных IP ВМ
+output "crm_server_ip" {
+  value = vkcs_networking_floatingip.crm_floating_ip.address
+}
+
+output "internet_shop_ip" {
+  value = vkcs_networking_floatingip.shop_floating_ip.address
+}

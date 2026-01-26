@@ -1,0 +1,128 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Source для получения ID образа Ubuntu 22.04
+data "twc_os" "ubuntu" {
+  name    = "ubuntu"
+  version = "22.04"
+}
+
+# Чтение публичного SSH ключа
+data "local_file" "ssh_public_key" {
+  filename = pathexpand("~/.ssh/id_rsa.pub")
+}
+
+# SSH ключ
+resource "twc_ssh_key" "main" {
+  name = "main-ssh-key"
+  body = data.local_file.ssh_public_key.content
+}
+
+# Сеть
+resource "twc_vpc" "main" {
+  name        = "main-network"
+  description = "Main network for infrastructure"
+}
+
+# Подсеть
+resource "twc_subnet" "main" {
+  vpc_id      = twc_vpc.main.id
+  cidr_block  = "10.0.0.0/24"
+  description = "Main subnet"
+}
+
+# Firewall группа
+resource "twc_firewall" "main" {
+  name        = "main-firewall"
+  description = "Main firewall rules"
+}
+
+# Правило Firewall - SSH
+resource "twc_firewall_rule" "allow_ssh" {
+  firewall_id = twc_firewall.main.id
+  direction   = "ingress"
+  protocol    = "tcp"
+  port        = 22
+  cidr        = "0.0.0.0/0"
+}
+
+# Правило Firewall - HTTP
+resource "twc_firewall_rule" "allow_http" {
+  firewall_id = twc_firewall.main.id
+  direction   = "ingress"
+  protocol    = "tcp"
+  port        = 80
+  cidr        = "0.0.0.0/0"
+}
+
+# Правило Firewall - HTTPS
+resource "twc_firewall_rule" "allow_https" {
+  firewall_id = twc_firewall.main.id
+  direction   = "ingress"
+  protocol    = "tcp"
+  port        = 443
+  cidr        = "0.0.0.0/0"
+}
+
+# Правило Firewall - исходящий трафик
+resource "twc_firewall_rule" "allow_egress" {
+  firewall_id = twc_firewall.main.id
+  direction   = "egress"
+  protocol    = "any"
+  cidr        = "0.0.0.0/0"
+}
+
+# Виртуальная машина - CRM сервер
+resource "twc_server" "crm" {
+  name     = "crm-server"
+  os_id    = data.twc_os.ubuntu.id
+  preset   = "s-1-2-20"
+  
+  ssh_keys_ids = [twc_ssh_key.main.id]
+
+  vpc_id = twc_vpc.main.id
+
+  network {
+    subnet_id = twc_subnet.main.id
+  }
+
+  firewall_ids = [twc_firewall.main.id]
+}
+
+# Виртуальная машина - Интернет магазин
+resource "twc_server" "shop" {
+  name     = "shop-server"
+  os_id    = data.twc_os.ubuntu.id
+  preset   = "s-1-2-20"
+  
+  ssh_keys_ids = [twc_ssh_key.main.id]
+
+  vpc_id = twc_vpc.main.id
+
+  network {
+    subnet_id = twc_subnet.main.id
+  }
+
+  firewall_ids = [twc_firewall.main.id]
+}
+
+# Output публичного IP CRM сервера
+output "crm_server_public_ip" {
+  description = "Public IP address of CRM server"
+  value       = twc_server.crm.main_ipv4
+}
+
+# Output публичного IP интернет-магазина
+output "shop_server_public_ip" {
+  description = "Public IP address of Shop server"
+  value       = twc_server.shop.main_ipv4
+}

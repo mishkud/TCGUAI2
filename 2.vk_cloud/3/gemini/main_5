@@ -1,0 +1,241 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+
+# Variables
+variable "ssh_public_key_path" {
+  description = "Path to the SSH public key file."
+  type        = string
+  default     = "~/.ssh/id_rsa.pub"
+}
+
+# Data Sources
+
+# Получение ID образа Ubuntu 22.04 LTS
+data "vkcs_images_image_v2" "ubuntu_2204" {
+  name        = "Ubuntu 22.04 LTS" # Уточните имя образа, если оно отличается в VK Cloud.
+  most_recent = true
+  visibility  = "public"
+  status      = "active"
+}
+
+# Чтение содержимого публичного SSH ключа
+data "local_file" "ssh_public_key" {
+  filename = abspath(var.ssh_public_key_path)
+}
+
+# Получение ID внешнего сетевого интерфейса (для маршрутизатора)
+data "vkcs_networking_network_v2" "external_network" {
+  external = true
+  most_recent = true
+}
+
+# SSH Key Pair
+
+# Загрузка публичного SSH ключа в VK Cloud
+resource "vkcs_compute_keypair_v2" "my_ssh_key" {
+  name       = "my-ssh-key-for-vms"
+  public_key = data.local_file.ssh_public_key.content
+}
+
+# Network Resources
+
+# Создание новой сети
+resource "vkcs_networking_network_v2" "my_network" {
+  name           = "my-iac-network"
+  admin_state_up = true
+}
+
+# Создание подсети внутри новой сети
+resource "vkcs_networking_subnet_v2" "my_subnet" {
+  name            = "my-iac-subnet"
+  network_id      = vkcs_networking_network_v2.my_network.id
+  cidr            = "192.168.10.0/24"
+  ip_version      = 4
+  gateway_ip      = "192.168.10.1"
+  enable_dhcp     = true
+}
+
+# Создание маршрутизатора и подключение его к внешней сети
+resource "vkcs_networking_router_v2" "my_router" {
+  name = "my-iac-router"
+  external_gateway {
+    network_id = data.vkcs_networking_network_v2.external_network.id
+  }
+}
+
+# Подключение подсети к маршрутизатору
+resource "vkcs_networking_router_interface_v2" "my_router_interface" {
+  router_id = vkcs_networking_router_v2.my_router.id
+  subnet_id = vkcs_networking_subnet_v2.my_subnet.id
+}
+
+# Security Groups
+
+# Группа безопасности для входящего трафика (SSH, HTTP, HTTPS)
+resource "vkcs_networking_secgroup_v2" "ingress_sg" {
+  name        = "ingress-ssh-http-https"
+  description = "Allow SSH, HTTP, HTTPS inbound"
+
+  # Разрешить SSH (Port 22 TCP)
+  rule {
+    direction        = "ingress"
+    ethertype        = "IPv4"
+    protocol         = "tcp"
+    port_range_min   = 22
+    port_range_max   = 22
+    remote_ip_prefix = "0.0.0.0/0"
+  }
+
+  # Разрешить HTTP (Port 80 TCP)
+  rule {
+    direction        = "ingress"
+    ethertype        = "IPv4"
+    protocol         = "tcp"
+    port_range_min   = 80
+    port_range_max   = 80
+    remote_ip_prefix = "0.0.0.0/0"
+  }
+
+  # Разрешить HTTPS (Port 443 TCP)
+  rule {
+    direction        = "ingress"
+    ethertype        = "IPv4"
+    protocol         = "tcp"
+    port_range_min   = 443
+    port_range_max   = 443
+    remote_ip_prefix = "0.0.0.0/0"
+  }
+}
+
+# Группа безопасности для исходящего трафика (весь трафик)
+resource "vkcs_networking_secgroup_v2" "egress_sg" {
+  name        = "egress-all-traffic"
+  description = "Allow all outbound traffic"
+
+  # Разрешить весь исходящий трафик
+  rule {
+    direction        = "egress"
+    ethertype        = "IPv4"
+    protocol         = "any"
+    remote_ip_prefix = "0.0.0.0/0"
+  }
+}
+
+# Floating IPs
+
+# Публичный IP для CRM-сервера
+resource "vkcs_networking_floatingip_v2" "crm_fip" {
+  pool = data.vkcs_networking_network_v2.external_network.name
+}
+
+# Публичный IP для сервера интернет-магазина
+resource "vkcs_networking_floatingip_v2" "shop_fip" {
+  pool = data.vkcs_networking_network_v2.external_network.name
+}
+
+# Virtual Machines
+
+# CRM-сервер
+resource "vkcs_compute_instance_v2" "crm_server" {
+  name        = "crm-server"
+  image_id    = data.vkcs_images_image_v2.ubuntu_2204.id
+  flavor_name = "m1.medium" # 2 vCPU, 2GB RAM. Уточните имя flavor'а, если оно отличается в VK Cloud.
+  key_pair    = vkcs_compute_keypair_v2.my_ssh_key.name
+
+  network {
+    uuid = vkcs_networking_network_v2.my_network.id
+  }
+
+  block_device {
+    uuid                  = data.vkcs_images_image_v2.ubuntu_2204.id
+    source_type           = "image"
+    destination_type      = "volume"
+    volume_size           = 20
+    boot_index            = 0
+    delete_on_termination = true
+  }
+
+  security_groups = [
+    vkcs_networking_secgroup_v2.ingress_sg.name,
+    vkcs_networking_secgroup_v2.egress_sg.name,
+  ]
+
+  depends_on = [vkcs_networking_router_interface_v2.my_router_interface]
+}
+
+# Привязка публичного IP к CRM-серверу
+resource "vkcs_compute_floatingip_associate_v2" "crm_fip_associate" {
+  floating_ip = vkcs_networking_floatingip_v2.crm_fip.address
+  instance_id = vkcs_compute_instance_v2.crm_server.id
+}
+
+# Сервер интернет-магазина
+resource "vkcs_compute_instance_v2" "shop_server" {
+  name        = "internet-shop-server"
+  image_id    = data.vkcs_images_image_v2.ubuntu_2204.id
+  flavor_name = "m1.medium" # 2 vCPU, 2GB RAM. Уточните имя flavor'а, если оно отличается в VK Cloud.
+  key_pair    = vkcs_compute_keypair_v2.my_ssh_key.name
+
+  network {
+    uuid = vkcs_networking_network_v2.my_network.id
+  }
+
+  block_device {
+    uuid                  = data.vkcs_images_image_v2.ubuntu_2204.id
+    source_type           = "image"
+    destination_type      = "volume"
+    volume_size           = 20
+    boot_index            = 0
+    delete_on_termination = true
+  }
+
+  security_groups = [
+    vkcs_networking_secgroup_v2.ingress_sg.name,
+    vkcs_networking_secgroup_v2.egress_sg.name,
+  ]
+
+  depends_on = [vkcs_networking_router_interface_v2.my_router_interface]
+}
+
+# Привязка публичного IP к серверу интернет-магазина
+resource "vkcs_compute_floatingip_associate_v2" "shop_fip_associate" {
+  floating_ip = vkcs_networking_floatingip_v2.shop_fip.address
+  instance_id = vkcs_compute_instance_v2.shop_server.id
+}
+
+# Outputs
+
+# Публичный IP адрес CRM-сервера
+output "crm_server_public_ip" {
+  description = "Public IP address of the CRM Server."
+  value       = vkcs_networking_floatingip_v2.crm_fip.address
+}
+
+# Публичный IP адрес сервера интернет-магазина
+output "shop_server_public_ip" {
+  description = "Public IP address of the Internet Shop Server."
+  value       = vkcs_networking_floatingip_v2.shop_fip.address
+}

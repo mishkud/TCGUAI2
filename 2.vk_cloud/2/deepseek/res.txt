@@ -1,0 +1,60 @@
+main_1.tf
+Success! The configuration is valid.
+
+main_2.tf
+
+Warning: Argument is deprecated
+
+  with vkcs_networking_secgroup_rule.ssh,
+  on main_2.tf line 77, in resource "vkcs_networking_secgroup_rule" "ssh":
+  77:   ethertype         = "IPv4"
+
+Only IPv4 can be used as ethertype. This argument is deprecated, please do
+not use it.
+
+(and 3 more similar warnings elsewhere)
+Warning: terraform validate failed for main_2.tf
+
+main_3.tf
+
+Warning: Argument is deprecated
+
+  with vkcs_networking_secgroup_rule.ssh_ingress,
+  on main_3.tf line 84, in resource "vkcs_networking_secgroup_rule" "ssh_ingress":
+  84:   ethertype         = "IPv4"
+
+Only IPv4 can be used as ethertype. This argument is deprecated, please do
+not use it.
+
+(and 3 more similar warnings elsewhere)
+Warning: terraform validate failed for main_3.tf
+
+main_4.tf
+
+Warning: Argument is deprecated
+
+  with vkcs_networking_secgroup_rule.ssh_ingress,
+  on main_4.tf line 63, in resource "vkcs_networking_secgroup_rule" "ssh_ingress":
+  63:   ethertype         = "IPv4"
+
+Only IPv4 can be used as ethertype. This argument is deprecated, please do
+not use it.
+
+(and 3 more similar warnings elsewhere)
+Warning: terraform validate failed for main_4.tf
+
+main_5.tf
+
+Warning: Argument is deprecated
+
+  with vkcs_networking_secgroup_rule.ssh,
+  on main_5.tf line 64, in resource "vkcs_networking_secgroup_rule" "ssh":
+  64:   ethertype         = "IPv4"
+
+Only IPv4 can be used as ethertype. This argument is deprecated, please do
+not use it.
+
+(and 3 more similar warnings elsewhere)
+Success! The configuration is valid, but there were some validation warnings
+as shown above.
+

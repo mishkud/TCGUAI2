@@ -1,0 +1,175 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+
+# Data Sources
+data "local_file" "ssh_public_key" {
+  filename = "~/.ssh/id_rsa.pub"
+}
+
+data "vkcs_images_image" "ubuntu_2204" {
+  name        = "Ubuntu 22.04"
+  most_recent = true
+}
+
+data "vkcs_compute_flavor" "medium_flavor" {
+  min_vcpu    = 2
+  min_ram_mb  = 2048
+  min_disk_gb = 20
+}
+
+# Key Pair
+resource "vkcs_compute_keypair" "ssh_keypair" {
+  name       = "my-app-key"
+  public_key = data.local_file.ssh_public_key.content
+}
+
+# Network and Subnet
+resource "vkcs_networking_network" "main_network" {
+  name = "app-main-network"
+}
+
+resource "vkcs_networking_subnet" "main_subnet" {
+  network_id = vkcs_networking_network.main_network.id
+  cidr       = "192.168.10.0/24"
+  ip_version = 4
+}
+
+# Security Group
+resource "vkcs_networking_secgroup" "app_security_group" {
+  name        = "app-sg"
+  description = "Security group for application VMs"
+}
+
+resource "vkcs_networking_secgroup_rule" "allow_ssh_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.app_security_group.id
+}
+
+resource "vkcs_networking_secgroup_rule" "allow_http_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.app_security_group.id
+}
+
+resource "vkcs_networking_secgroup_rule" "allow_https_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 443
+  port_range_max    = 443
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.app_security_group.id
+}
+
+resource "vkcs_networking_secgroup_rule" "allow_all_egress" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  protocol          = "any"
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = vkcs_networking_secgroup.app_security_group.id
+}
+
+# CRM-сервер VM
+resource "vkcs_compute_instance" "crm_server" {
+  name            = "crm-server"
+  image_id        = data.vkcs_images_image.ubuntu_2204.id
+  flavor_id       = data.vkcs_compute_flavor.medium_flavor.id
+  key_pair        = vkcs_compute_keypair.ssh_keypair.name
+  security_groups = [vkcs_networking_secgroup.app_security_group.name]
+
+  network {
+    uuid = vkcs_networking_network.main_network.id
+  }
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu_2204.id
+    source_type           = "image"
+    destination_type      = "volume"
+    volume_size           = 20
+    boot_index            = 0
+    delete_on_termination = true
+  }
+}
+
+resource "vkcs_networking_floatingip" "crm_fip" {
+  pool = "ext-net"
+}
+
+resource "vkcs_compute_floatingip_associate" "crm_fip_associate" {
+  floating_ip = vkcs_networking_floatingip.crm_fip.address
+  instance_id = vkcs_compute_instance.crm_server.id
+}
+
+# Интернет-магазин VM
+resource "vkcs_compute_instance" "web_store" {
+  name            = "web-store"
+  image_id        = data.vkcs_images_image.ubuntu_2204.id
+  flavor_id       = data.vkcs_compute_flavor.medium_flavor.id
+  key_pair        = vkcs_compute_keypair.ssh_keypair.name
+  security_groups = [vkcs_networking_secgroup.app_security_group.name]
+
+  network {
+    uuid = vkcs_networking_network.main_network.id
+  }
+
+  block_device {
+    uuid                  = data.vkcs_images_image.ubuntu_2204.id
+    source_type           = "image"
+    destination_type      = "volume"
+    volume_size           = 20
+    boot_index            = 0
+    delete_on_termination = true
+  }
+}
+
+resource "vkcs_networking_floatingip" "web_store_fip" {
+  pool = "ext-net"
+}
+
+resource "vkcs_compute_floatingip_associate" "web_store_fip_associate" {
+  floating_ip = vkcs_networking_floatingip.web_store_fip.address
+  instance_id = vkcs_compute_instance.web_store.id
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  description = "Public IP address of the CRM server"
+  value       = vkcs_networking_floatingip.crm_fip.address
+}
+
+output "web_store_public_ip" {
+  description = "Public IP address of the web store server"
+  value       = vkcs_networking_floatingip.web_store_fip.address
+}

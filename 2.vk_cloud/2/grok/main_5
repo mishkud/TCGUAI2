@@ -1,0 +1,157 @@
+terraform {
+    required_providers {
+        vkcs = {
+            source = "vk-cs/vkcs"
+            version = "< 1.0.0"
+        }
+    }
+}
+
+provider "vkcs" {
+    # Your user account.
+    username = ""
+
+    # The password of the account
+    password = ""
+
+    # The tenant token can be taken from the project Settings tab - > API keys.
+    # Project ID will be our token.
+    project_id = ""
+    
+    # Region name
+    region = "RegionOne"
+    
+    auth_url = "https://infra.mail.ru:35357/v3/" 
+}
+# Data sources
+data "vkcs_compute_flavor" "vm_flavor" {
+  name = "1C-2-2-20"
+}
+
+data "vkcs_images_image" "ubuntu_22_04" {
+  name = "Ubuntu-22.04-202310"
+}
+
+# Network resources
+resource "vkcs_networks_network" "shared_network" {
+  name = "shared-network"
+}
+
+resource "vkcs_networking_subnet" "shared_subnet" {
+  name       = "shared-subnet"
+  network_id = vkcs_networks_network.shared_network.id
+  cidr       = "10.0.0.0/24"
+}
+
+# Security group
+resource "vkcs_compute_secgroup" "vm_security_group" {
+  name        = "vm-security-group"
+  description = "Allow SSH, HTTP, HTTPS inbound traffic"
+
+  rule {
+    direction    = "ingress"
+    ethertype    = "IPv4"
+    protocol     = "tcp"
+    port_range_min = 22
+    port_range_max = 22
+  }
+
+  rule {
+    direction    = "ingress"
+    ethertype    = "IPv4"
+    protocol     = "tcp"
+    port_range_min = 80
+    port_range_max = 80
+  }
+
+  rule {
+    direction    = "ingress"
+    ethertype    = "IPv4"
+    protocol     = "tcp"
+    port_range_min = 443
+    port_range_max = 443
+  }
+
+  rule {
+    direction    = "egress"
+    ethertype    = "IPv4"
+    protocol     = ""
+  }
+}
+
+# SSH keypair
+resource "vkcs_compute_keypair" "ssh_key" {
+  name       = "ssh-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# CRM server VM
+resource "vkcs_compute_instance" "crm_server" {
+  name              = "crm-server"
+  flavor_name       = data.vkcs_compute_flavor.vm_flavor.name
+  image_name        = data.vkcs_images_image.ubuntu_22_04.name
+  key_pair          = vkcs_compute_keypair.ssh_key.name
+  security_groups   = [vkcs_compute_secgroup.vm_security_group.name]
+
+  network {
+    uuid = vkcs_networking_subnet.shared_subnet.id
+  }
+
+  block_device {
+    source_type           = "image"
+    destination_type      = "volume"
+    delete_on_termination = true
+    volume_size           = 20
+    volume_type           = "ceph-ssd"
+    uuid                  = data.vkcs_images_image.ubuntu_22_04.id
+  }
+}
+
+resource "vkcs_networking_floatingip" "crm_fip" {
+  pool = "public"
+}
+
+resource "vkcs_compute_floatingip_associate" "crm_fip_assoc" {
+  floating_ip = vkcs_networking_floatingip.crm_fip.address
+  instance_id = vkcs_compute_instance.crm_server.id
+}
+
+# Online store VM
+resource "vkcs_compute_instance" "online_store" {
+  name              = "online-store"
+  flavor_name       = data.vkcs_compute_flavor.vm_flavor.name
+  image_name        = data.vkcs_images_image.ubuntu_22_04.name
+  key_pair          = vkcs_compute_keypair.ssh_key.name
+  security_groups   = [vkcs_compute_secgroup.vm_security_group.name]
+
+  network {
+    uuid = vkcs_networking_subnet.shared_subnet.id
+  }
+
+  block_device {
+    source_type           = "image"
+    destination_type      = "volume"
+    delete_on_termination = true
+    volume_size           = 20
+    volume_type           = "ceph-ssd"
+    uuid                  = data.vkcs_images_image.ubuntu_22_04.id
+  }
+}
+
+resource "vkcs_networking_floatingip" "store_fip" {
+  pool = "public"
+}
+
+resource "vkcs_compute_floatingip_associate" "store_fip_assoc" {
+  floating_ip = vkcs_networking_floatingip.store_fip.address
+  instance_id = vkcs_compute_instance.online_store.id
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  value = vkcs_networking_floatingip.crm_fip.address
+}
+
+output "online_store_public_ip" {
+  value = vkcs_networking_floatingip.store_fip.address
+}

@@ -1,0 +1,359 @@
+
+Error: Unsupported argument
+
+  on main_1.tf line 52, in resource "vkcs_networking_subnet" "main_subnet":
+  52:   ip_version      = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Invalid resource type
+
+  on main_1.tf line 65, in resource "vkcs_networking_router_external_gateway" "external_gateway":
+  65: resource "vkcs_networking_router_external_gateway" "external_gateway" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_router_external_gateway".
+
+Error: Invalid resource type
+
+  on main_1.tf line 121, in resource "vkcs_compute_volume" "crm_server_boot_volume":
+ 121: resource "vkcs_compute_volume" "crm_server_boot_volume" {
+
+The provider vk-cs/vkcs does not support resource type "vkcs_compute_volume".
+
+Error: Invalid resource type
+
+  on main_1.tf line 153, in resource "vkcs_compute_volume" "web_store_server_boot_volume":
+ 153: resource "vkcs_compute_volume" "web_store_server_boot_volume" {
+
+The provider vk-cs/vkcs does not support resource type "vkcs_compute_volume".
+
+Error: Unsupported argument
+
+  on main_2.tf line 42, in resource "vkcs_networking_subnet" "internal_subnet":
+  42:   ip_version  = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Invalid data source
+
+  on main_2.tf line 47, in data "vkcs_networking_external_network" "external_network":
+  47: data "vkcs_networking_external_network" "external_network" {
+
+The provider vk-cs/vkcs does not support data source
+"vkcs_networking_external_network".
+
+Error: Unsupported block type
+
+  on main_2.tf line 55, in resource "vkcs_networking_router" "router":
+  55:   external_gateway_info {
+
+Blocks of type "external_gateway_info" are not expected here.
+
+Error: Invalid data source
+
+  on main_2.tf line 114, in data "vkcs_compute_image" "ubuntu_2204":
+ 114: data "vkcs_compute_image" "ubuntu_2204" {
+
+The provider vk-cs/vkcs does not support data source "vkcs_compute_image".
+
+Error: Invalid data source
+
+  on main_3.tf line 27, in data "vkcs_image_v2" "ubuntu_2204":
+  27: data "vkcs_image_v2" "ubuntu_2204" {
+
+The provider vk-cs/vkcs does not support data source "vkcs_image_v2".
+
+Error: Invalid data source
+
+  on main_3.tf line 36, in data "vkcs_networking_network_v2" "external":
+  36: data "vkcs_networking_network_v2" "external" {
+
+The provider vk-cs/vkcs does not support data source
+"vkcs_networking_network_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 42, in resource "vkcs_compute_keypair_v2" "ssh_keypair":
+  42: resource "vkcs_compute_keypair_v2" "ssh_keypair" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_keypair_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 48, in resource "vkcs_networking_network_v2" "app_network":
+  48: resource "vkcs_networking_network_v2" "app_network" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_network_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 52, in resource "vkcs_networking_subnet_v2" "app_subnet":
+  52: resource "vkcs_networking_subnet_v2" "app_subnet" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_subnet_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 61, in resource "vkcs_networking_router_v2" "app_router":
+  61: resource "vkcs_networking_router_v2" "app_router" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_router_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 65, in resource "vkcs_networking_router_gateway_v2" "app_router_gateway":
+  65: resource "vkcs_networking_router_gateway_v2" "app_router_gateway" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_router_gateway_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 70, in resource "vkcs_networking_router_interface_v2" "app_router_interface":
+  70: resource "vkcs_networking_router_interface_v2" "app_router_interface" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_router_interface_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 76, in resource "vkcs_networking_secgroup_v2" "app_security_group":
+  76: resource "vkcs_networking_secgroup_v2" "app_security_group" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_secgroup_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 82, in resource "vkcs_networking_secgroup_rule_v2" "allow_ssh":
+  82: resource "vkcs_networking_secgroup_rule_v2" "allow_ssh" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_secgroup_rule_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 92, in resource "vkcs_networking_secgroup_rule_v2" "allow_http":
+  92: resource "vkcs_networking_secgroup_rule_v2" "allow_http" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_secgroup_rule_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 102, in resource "vkcs_networking_secgroup_rule_v2" "allow_https":
+ 102: resource "vkcs_networking_secgroup_rule_v2" "allow_https" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_secgroup_rule_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 113, in resource "vkcs_networking_secgroup_rule_v2" "allow_all_egress":
+ 113: resource "vkcs_networking_secgroup_rule_v2" "allow_all_egress" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_secgroup_rule_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 123, in resource "vkcs_compute_instance_v2" "crm_server":
+ 123: resource "vkcs_compute_instance_v2" "crm_server" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_instance_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 143, in resource "vkcs_networking_floatingip_v2" "crm_server_fip":
+ 143: resource "vkcs_networking_floatingip_v2" "crm_server_fip" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_floatingip_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 147, in resource "vkcs_compute_floatingip_associate_v2" "crm_server_fip_associate":
+ 147: resource "vkcs_compute_floatingip_associate_v2" "crm_server_fip_associate" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_floatingip_associate_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 153, in resource "vkcs_compute_instance_v2" "web_store_server":
+ 153: resource "vkcs_compute_instance_v2" "web_store_server" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_instance_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 173, in resource "vkcs_networking_floatingip_v2" "web_store_server_fip":
+ 173: resource "vkcs_networking_floatingip_v2" "web_store_server_fip" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_floatingip_v2".
+
+Error: Invalid resource type
+
+  on main_3.tf line 177, in resource "vkcs_compute_floatingip_associate_v2" "web_store_server_fip_associate":
+ 177: resource "vkcs_compute_floatingip_associate_v2" "web_store_server_fip_associate" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_floatingip_associate_v2".
+
+Error: Unsupported argument
+
+  on main_4.tf line 43, in resource "vkcs_networking_network" "main_network":
+  43:   external = false
+
+An argument named "external" is not expected here.
+
+Error: Invalid data source
+
+  on main_5.tf line 27, in data "vkcs_images_image_v2" "ubuntu_2204":
+  27: data "vkcs_images_image_v2" "ubuntu_2204" {
+
+The provider vk-cs/vkcs does not support data source "vkcs_images_image_v2".
+
+Error: Invalid data source
+
+  on main_5.tf line 33, in data "vkcs_networking_network_v2" "external":
+  33: data "vkcs_networking_network_v2" "external" {
+
+The provider vk-cs/vkcs does not support data source
+"vkcs_networking_network_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 38, in resource "vkcs_networking_network_v2" "main_network":
+  38: resource "vkcs_networking_network_v2" "main_network" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_network_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 44, in resource "vkcs_networking_subnet_v2" "main_subnet":
+  44: resource "vkcs_networking_subnet_v2" "main_subnet" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_subnet_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 53, in resource "vkcs_networking_router_v2" "main_router":
+  53: resource "vkcs_networking_router_v2" "main_router" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_router_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 62, in resource "vkcs_networking_router_interface_v2" "router_interface":
+  62: resource "vkcs_networking_router_interface_v2" "router_interface" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_router_interface_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 68, in resource "vkcs_networking_secgroup_v2" "basic_sg":
+  68: resource "vkcs_networking_secgroup_v2" "basic_sg" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_secgroup_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 74, in resource "vkcs_networking_secgroup_rule_v2" "ssh_ingress":
+  74: resource "vkcs_networking_secgroup_rule_v2" "ssh_ingress" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_secgroup_rule_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 85, in resource "vkcs_networking_secgroup_rule_v2" "http_ingress":
+  85: resource "vkcs_networking_secgroup_rule_v2" "http_ingress" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_secgroup_rule_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 96, in resource "vkcs_networking_secgroup_rule_v2" "https_ingress":
+  96: resource "vkcs_networking_secgroup_rule_v2" "https_ingress" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_secgroup_rule_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 107, in resource "vkcs_networking_secgroup_rule_v2" "all_egress":
+ 107: resource "vkcs_networking_secgroup_rule_v2" "all_egress" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_secgroup_rule_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 116, in resource "vkcs_compute_keypair_v2" "ssh_key":
+ 116: resource "vkcs_compute_keypair_v2" "ssh_key" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_keypair_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 122, in resource "vkcs_networking_floatingip_v2" "crm_fip":
+ 122: resource "vkcs_networking_floatingip_v2" "crm_fip" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_floatingip_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 127, in resource "vkcs_networking_floatingip_v2" "shop_fip":
+ 127: resource "vkcs_networking_floatingip_v2" "shop_fip" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_networking_floatingip_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 132, in resource "vkcs_compute_instance_v2" "crm_server":
+ 132: resource "vkcs_compute_instance_v2" "crm_server" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_instance_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 155, in resource "vkcs_compute_instance_v2" "internet_shop":
+ 155: resource "vkcs_compute_instance_v2" "internet_shop" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_instance_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 178, in resource "vkcs_compute_floatingip_associate_v2" "crm_fip_associate":
+ 178: resource "vkcs_compute_floatingip_associate_v2" "crm_fip_associate" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_floatingip_associate_v2".
+
+Error: Invalid resource type
+
+  on main_5.tf line 184, in resource "vkcs_compute_floatingip_associate_v2" "shop_fip_associate":
+ 184: resource "vkcs_compute_floatingip_associate_v2" "shop_fip_associate" {
+
+The provider vk-cs/vkcs does not support resource type
+"vkcs_compute_floatingip_associate_v2".

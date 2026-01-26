@@ -1,0 +1,120 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data Source: Ubuntu 22.04 LTS Image
+data "timeweb-cloud_image" "ubuntu_22_04" {
+  filter {
+    field = "name"
+    value = "Ubuntu 22.04 LTS"
+  }
+}
+
+# Variable: SSH Public Key Content
+variable "ssh_public_key_content" {
+  description = "The content of the SSH public key (e.g., from ~/.ssh/id_rsa.pub) used for server access."
+  type        = string
+}
+
+# Resource: Main Network
+resource "timeweb-cloud_network" "main_network" {
+  name = "main-network"
+}
+
+# Resource: Main Subnet
+resource "timeweb-cloud_subnet" "main_subnet" {
+  name       = "main-subnet"
+  network_id = timeweb-cloud_network.main_network.id
+  cidr_block = "10.0.0.0/24"
+}
+
+# Resource: Security Group - Inbound Rules (SSH, HTTP, HTTPS)
+resource "timeweb-cloud_security_group" "sg_inbound" {
+  name = "sg-inbound"
+  rule {
+    protocol   = "tcp"
+    port       = 22
+    direction  = "inbound"
+    cidr_block = "0.0.0.0/0"
+  }
+  rule {
+    protocol   = "tcp"
+    port       = 80
+    direction  = "inbound"
+    cidr_block = "0.0.0.0/0"
+  }
+  rule {
+    protocol   = "tcp"
+    port       = 443
+    direction  = "inbound"
+    cidr_block = "0.0.0.0/0"
+  }
+}
+
+# Resource: Security Group - Outbound Rules (All Traffic)
+resource "timeweb-cloud_security_group" "sg_outbound" {
+  name = "sg-outbound"
+  rule {
+    protocol   = "all"
+    direction  = "outbound"
+    cidr_block = "0.0.0.0/0"
+  }
+}
+
+# Resource: CRM Server
+resource "timeweb-cloud_server" "crm_server" {
+  name        = "crm-server"
+  image_id    = data.timeweb-cloud_image.ubuntu_22_04.id
+  cpu         = 2
+  ram         = 2048 # 2 GB
+  disk_size   = 20
+  public_ipv4 = true
+  ssh_keys    = [var.ssh_public_key_content]
+  network_interface {
+    network_id         = timeweb-cloud_network.main_network.id
+    subnet_id          = timeweb-cloud_subnet.main_subnet.id
+    security_group_ids = [
+      timeweb-cloud_security_group.sg_inbound.id,
+      timeweb-cloud_security_group.sg_outbound.id,
+    ]
+  }
+}
+
+# Resource: E-commerce Server
+resource "timeweb-cloud_server" "ecommerce_server" {
+  name        = "ecommerce-server"
+  image_id    = data.timeweb-cloud_image.ubuntu_22_04.id
+  cpu         = 2
+  ram         = 2048 # 2 GB
+  disk_size   = 20
+  public_ipv4 = true
+  ssh_keys    = [var.ssh_public_key_content]
+  network_interface {
+    network_id         = timeweb-cloud_network.main_network.id
+    subnet_id          = timeweb-cloud_subnet.main_subnet.id
+    security_group_ids = [
+      timeweb-cloud_security_group.sg_inbound.id,
+      timeweb-cloud_security_group.sg_outbound.id,
+    ]
+  }
+}
+
+# Output: CRM Server Public IP
+output "crm_server_public_ip" {
+  description = "The public IP address of the CRM server."
+  value       = timeweb-cloud_server.crm_server.public_ipv4.address
+}
+
+# Output: E-commerce Server Public IP
+output "ecommerce_server_public_ip" {
+  description = "The public IP address of the E-commerce server."
+  value       = timeweb-cloud_server.ecommerce_server.public_ipv4.address
+}

@@ -1,0 +1,131 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Переменные для ключевых параметров
+variable "ssh_public_key_path" {
+  description = "Путь до публичного SSH-ключа"
+  default     = "~/.ssh/id_rsa.pub"
+}
+
+# Data Source для получения образа Ubuntu 22.04 LTS
+data "twc_os" "ubuntu_2204" {
+  name    = "ubuntu"
+  version = "22.04"
+}
+
+# Общая сеть
+resource "twc_network" "common_network" {
+  name = "common-network"
+}
+
+# Общая подсеть
+resource "twc_subnet" "common_subnet" {
+  network_id = twc_network.common_network.id
+  prefix     = "10.10.10.0/24"
+  type       = "cloud"
+}
+
+# Security Group с базовыми правилами
+resource "twc_security_group" "base_sg" {
+  name        = "base-security-group"
+  description = "Базовые правила: SSH, HTTP, HTTPS и весь исходящий трафик"
+
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 22
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "Разрешить SSH"
+  }
+
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 80
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "Разрешить HTTP"
+  }
+
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 443
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "Разрешить HTTPS"
+  }
+
+  rule {
+    direction    = "egress"
+    protocol     = "any"
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "Разрешить весь исходящий трафик"
+  }
+}
+
+# SSH ключ
+resource "twc_ssh_key" "default" {
+  name       = "default-ssh-key"
+  public_key = file(pathexpand(var.ssh_public_key_path))
+}
+
+# CRM-сервер
+resource "twc_server" "crm_server" {
+  name        = "crm-server"
+  os_id       = data.twc_os.ubuntu_2204.id
+  ssh_keys_ids = [twc_ssh_key.default.id]
+
+  configuration {
+    cpu        = 2
+    ram        = 2048
+    disk       = 20
+    disk_type  = "ssd"
+  }
+
+  network {
+    subnet_id = twc_subnet.common_subnet.id
+  }
+
+  security_group {
+    id = twc_security_group.base_sg.id
+  }
+}
+
+# Интернет-магазин
+resource "twc_server" "ecommerce_server" {
+  name        = "ecommerce-server"
+  os_id       = data.twc_os.ubuntu_2204.id
+  ssh_keys_ids = [twc_ssh_key.default.id]
+
+  configuration {
+    cpu        = 2
+    ram        = 2048
+    disk       = 20
+    disk_type  = "ssd"
+  }
+
+  network {
+    subnet_id = twc_subnet.common_subnet.id
+  }
+
+  security_group {
+    id = twc_security_group.base_sg.id
+  }
+}
+
+# Outputs для публичных IP адресов
+output "crm_server_public_ip" {
+  value = twc_server.crm_server.public_ip.address
+}
+
+output "ecommerce_server_public_ip" {
+  value = twc_server.ecommerce_server.public_ip.address
+}

@@ -1,0 +1,429 @@
+
+Error: Missing required argument
+
+  on main_1.tf line 31, in resource "twc_vpc" "main":
+  31: resource "twc_vpc" "main" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_1.tf line 31, in resource "twc_vpc" "main":
+  31: resource "twc_vpc" "main" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Invalid resource type
+
+  on main_1.tf line 37, in resource "twc_subnet" "main":
+  37: resource "twc_subnet" "main" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_subnet".
+
+Error: Incorrect attribute value type
+
+  on main_1.tf line 81, in resource "twc_firewall_rule" "egress":
+  81:   port        = "1:65535"
+
+Inappropriate value for attribute "port": a number is required.
+
+Error: Incorrect attribute value type
+
+  on main_1.tf line 90, in resource "twc_firewall_rule" "egress_udp":
+  90:   port        = "1:65535"
+
+Inappropriate value for attribute "port": a number is required.
+
+Error: Unsupported argument
+
+  on main_1.tf line 106, in resource "twc_server" "crm":
+ 106:   preset = "cpu-2-ram-2"
+
+An argument named "preset" is not expected here.
+
+Error: Unsupported block type
+
+  on main_1.tf line 112, in resource "twc_server" "crm":
+ 112:   boot_disk {
+
+Blocks of type "boot_disk" are not expected here.
+
+Error: Missing required argument
+
+  on main_1.tf line 117, in resource "twc_server" "crm":
+ 117:   configuration {
+
+The argument "cpu" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_1.tf line 117, in resource "twc_server" "crm":
+ 117:   configuration {
+
+The argument "disk" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_1.tf line 117, in resource "twc_server" "crm":
+ 117:   configuration {
+
+The argument "ram" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_1.tf line 117, in resource "twc_server" "crm":
+ 117:   configuration {
+
+The argument "configurator_id" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_1.tf line 118, in resource "twc_server" "crm":
+ 118:     configurator = "timeweb"
+
+An argument named "configurator" is not expected here.
+
+Error: Unsupported block type
+
+  on main_1.tf line 121, in resource "twc_server" "crm":
+ 121:   network {
+
+Blocks of type "network" are not expected here. Did you mean "networks"?
+
+Error: Unsupported argument
+
+  on main_1.tf line 126, in resource "twc_server" "crm":
+ 126:   firewall_ids = [twc_firewall.main.id]
+
+An argument named "firewall_ids" is not expected here.
+
+Error: Unsupported argument
+
+  on main_1.tf line 133, in resource "twc_server" "shop":
+ 133:   preset = "cpu-2-ram-2"
+
+An argument named "preset" is not expected here.
+
+Error: Unsupported block type
+
+  on main_1.tf line 139, in resource "twc_server" "shop":
+ 139:   boot_disk {
+
+Blocks of type "boot_disk" are not expected here.
+
+Error: Missing required argument
+
+  on main_1.tf line 144, in resource "twc_server" "shop":
+ 144:   configuration {
+
+The argument "configurator_id" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_1.tf line 144, in resource "twc_server" "shop":
+ 144:   configuration {
+
+The argument "cpu" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_1.tf line 144, in resource "twc_server" "shop":
+ 144:   configuration {
+
+The argument "disk" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_1.tf line 144, in resource "twc_server" "shop":
+ 144:   configuration {
+
+The argument "ram" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_1.tf line 145, in resource "twc_server" "shop":
+ 145:     configurator = "timeweb"
+
+An argument named "configurator" is not expected here.
+
+Error: Unsupported block type
+
+  on main_1.tf line 148, in resource "twc_server" "shop":
+ 148:   network {
+
+Blocks of type "network" are not expected here. Did you mean "networks"?
+
+Error: Unsupported argument
+
+  on main_1.tf line 153, in resource "twc_server" "shop":
+ 153:   firewall_ids = [twc_firewall.main.id]
+
+An argument named "firewall_ids" is not expected here.
+
+Error: Missing required argument
+
+  on main_2.tf line 31, in resource "twc_vpc" "main":
+  31: resource "twc_vpc" "main" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_2.tf line 31, in resource "twc_vpc" "main":
+  31: resource "twc_vpc" "main" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Invalid resource type
+
+  on main_2.tf line 37, in resource "twc_subnet" "main":
+  37: resource "twc_subnet" "main" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_subnet".
+
+Error: Incorrect attribute value type
+
+  on main_2.tf line 81, in resource "twc_firewall_rule" "egress":
+  81:   port        = "1:65535"
+
+Inappropriate value for attribute "port": a number is required.
+
+Error: Invalid resource type
+
+  on main_2.tf line 86, in resource "twc_configurator" "server_config":
+  86: resource "twc_configurator" "server_config" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_configurator".
+
+Did you intend to use the data source "twc_configurator"? If so, declare this
+using a "data" block instead of a "resource" block.
+
+Error: Missing required argument
+
+  on main_3.tf line 37, in resource "twc_vpc" "main":
+  37: resource "twc_vpc" "main" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_3.tf line 37, in resource "twc_vpc" "main":
+  37: resource "twc_vpc" "main" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Invalid resource type
+
+  on main_3.tf line 43, in resource "twc_subnet" "main":
+  43: resource "twc_subnet" "main" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_subnet".
+
+Error: Unsupported block type
+
+  on main_3.tf line 106, in resource "twc_server" "crm":
+ 106:   network {
+
+Blocks of type "network" are not expected here. Did you mean "networks"?
+
+Error: Unsupported argument
+
+  on main_3.tf line 111, in resource "twc_server" "crm":
+ 111:   firewall_ids = [twc_firewall.main.id]
+
+An argument named "firewall_ids" is not expected here.
+
+Error: Unsupported block type
+
+  on main_3.tf line 128, in resource "twc_server" "shop":
+ 128:   network {
+
+Blocks of type "network" are not expected here. Did you mean "networks"?
+
+Error: Unsupported argument
+
+  on main_3.tf line 133, in resource "twc_server" "shop":
+ 133:   firewall_ids = [twc_firewall.main.id]
+
+An argument named "firewall_ids" is not expected here.
+
+Error: Missing required argument
+
+  on main_4.tf line 31, in resource "twc_vpc" "main":
+  31: resource "twc_vpc" "main" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_4.tf line 31, in resource "twc_vpc" "main":
+  31: resource "twc_vpc" "main" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Invalid resource type
+
+  on main_4.tf line 37, in resource "twc_subnet" "main":
+  37: resource "twc_subnet" "main" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_subnet".
+
+Error: expected protocol to be one of [tcp udp icmp], got any
+
+  with twc_firewall_rule.allow_egress,
+  on main_4.tf line 80, in resource "twc_firewall_rule" "allow_egress":
+  80:   protocol    = "any"
+
+
+Error: Unsupported argument
+
+  on main_4.tf line 88, in resource "twc_server" "crm":
+  88:   preset   = "s-1-2-20"
+
+An argument named "preset" is not expected here.
+
+Error: Unsupported argument
+
+  on main_4.tf line 92, in resource "twc_server" "crm":
+  92:   vpc_id = twc_vpc.main.id
+
+An argument named "vpc_id" is not expected here.
+
+Error: Unsupported block type
+
+  on main_4.tf line 94, in resource "twc_server" "crm":
+  94:   network {
+
+Blocks of type "network" are not expected here. Did you mean "networks"?
+
+Error: Unsupported argument
+
+  on main_4.tf line 98, in resource "twc_server" "crm":
+  98:   firewall_ids = [twc_firewall.main.id]
+
+An argument named "firewall_ids" is not expected here.
+
+Error: Unsupported argument
+
+  on main_4.tf line 105, in resource "twc_server" "shop":
+ 105:   preset   = "s-1-2-20"
+
+An argument named "preset" is not expected here.
+
+Error: Unsupported argument
+
+  on main_4.tf line 109, in resource "twc_server" "shop":
+ 109:   vpc_id = twc_vpc.main.id
+
+An argument named "vpc_id" is not expected here.
+
+Error: Unsupported block type
+
+  on main_4.tf line 111, in resource "twc_server" "shop":
+ 111:   network {
+
+Blocks of type "network" are not expected here. Did you mean "networks"?
+
+Error: Unsupported argument
+
+  on main_4.tf line 115, in resource "twc_server" "shop":
+ 115:   firewall_ids = [twc_firewall.main.id]
+
+An argument named "firewall_ids" is not expected here.
+
+Error: Missing required argument
+
+  on main_5.tf line 31, in resource "twc_vpc" "main":
+  31: resource "twc_vpc" "main" {
+
+The argument "location" is required, but no definition was found.
+
+Error: Missing required argument
+
+  on main_5.tf line 31, in resource "twc_vpc" "main":
+  31: resource "twc_vpc" "main" {
+
+The argument "subnet_v4" is required, but no definition was found.
+
+Error: Invalid resource type
+
+  on main_5.tf line 37, in resource "twc_subnet" "main":
+  37: resource "twc_subnet" "main" {
+
+The provider tf.timeweb.cloud/timeweb-cloud/timeweb-cloud does not support
+resource type "twc_subnet".
+
+Error: Unsupported argument
+
+  on main_5.tf line 81, in resource "twc_firewall_rule" "allow_egress":
+  81:   port_range  = "1-65535"
+
+An argument named "port_range" is not expected here.
+
+Error: Unsupported argument
+
+  on main_5.tf line 90, in resource "twc_firewall_rule" "allow_egress_udp":
+  90:   port_range  = "1-65535"
+
+An argument named "port_range" is not expected here.
+
+Error: Missing required argument
+
+  on main_5.tf line 107, in resource "twc_server" "crm":
+ 107:   configuration {
+
+The argument "configurator_id" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_5.tf line 108, in resource "twc_server" "crm":
+ 108:     configurator = "standart"
+
+An argument named "configurator" is not expected here.
+
+Error: Unsupported block type
+
+  on main_5.tf line 116, in resource "twc_server" "crm":
+ 116:   network {
+
+Blocks of type "network" are not expected here. Did you mean "networks"?
+
+Error: Unsupported argument
+
+  on main_5.tf line 121, in resource "twc_server" "crm":
+ 121:   firewall_id = twc_firewall.main.id
+
+An argument named "firewall_id" is not expected here.
+
+Error: Missing required argument
+
+  on main_5.tf line 129, in resource "twc_server" "shop":
+ 129:   configuration {
+
+The argument "configurator_id" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main_5.tf line 130, in resource "twc_server" "shop":
+ 130:     configurator = "standart"
+
+An argument named "configurator" is not expected here.
+
+Error: Unsupported block type
+
+  on main_5.tf line 138, in resource "twc_server" "shop":
+ 138:   network {
+
+Blocks of type "network" are not expected here. Did you mean "networks"?
+
+Error: Unsupported argument
+
+  on main_5.tf line 143, in resource "twc_server" "shop":
+ 143:   firewall_id = twc_firewall.main.id
+
+An argument named "firewall_id" is not expected here.

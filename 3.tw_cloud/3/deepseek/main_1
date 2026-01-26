@@ -1,0 +1,105 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Данные об операционной системе
+data "twc_os" "ubuntu_2204" {
+  name = "ubuntu"
+  version = "22.04"
+}
+
+# SSH ключ
+resource "twc_ssh_key" "main_key" {
+  name = "main-ssh-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Виртуальная частная сеть (VPC)
+resource "twc_vpc" "main_vpc" {
+  name = "main-vpc"
+  description = "Основная VPC для серверов"
+}
+
+# Группа безопасности
+resource "twc_security_group" "base_sg" {
+  name = "base-sg"
+  description = "Базовая группа безопасности"
+  rules {
+    direction = "ingress"
+    protocol = "tcp"
+    port = 22
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  rules {
+    direction = "ingress"
+    protocol = "tcp"
+    port = 80
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  rules {
+    direction = "ingress"
+    protocol = "tcp"
+    port = 443
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  rules {
+    direction = "egress"
+    protocol = "any"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# CRM сервер
+resource "twc_server" "crm_server" {
+  name = "crm-server"
+  os_id = data.twc_os.ubuntu_2204.id
+  ssh_keys_ids = [twc_ssh_key.main_key.id]
+  configuration {
+    configuration_id = 101
+    disk = 20
+  }
+  vpc_network {
+    id = twc_vpc.main_vpc.id
+    ip = "10.10.10.5"
+  }
+  public_link = true
+  security_group {
+    id = twc_security_group.base_sg.id
+  }
+}
+
+# Сервер интернет-магазина
+resource "twc_server" "shop_server" {
+  name = "shop-server"
+  os_id = data.twc_os.ubuntu_2204.id
+  ssh_keys_ids = [twc_ssh_key.main_key.id]
+  configuration {
+    configuration_id = 101
+    disk = 20
+  }
+  vpc_network {
+    id = twc_vpc.main_vpc.id
+    ip = "10.10.10.6"
+  }
+  public_link = true
+  security_group {
+    id = twc_security_group.base_sg.id
+  }
+}
+
+# Вывод публичных IP адресов
+output "crm_server_public_ip" {
+  value = twc_server.crm_server.public_ip
+}
+
+output "shop_server_public_ip" {
+  value = twc_server.shop_server.public_ip
+}

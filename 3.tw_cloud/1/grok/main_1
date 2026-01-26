@@ -1,0 +1,121 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Data sources
+data "timeweb_location" "spb" {
+  name = "spb"
+}
+
+data "timeweb_image" "ubuntu_22" {
+  name = "Ubuntu 22.04 LTS"
+  os = "linux"
+}
+
+# SSH Key
+resource "timeweb_ssh_key" "my_ssh_key" {
+  name = "my-ssh-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Network
+resource "timeweb_network" "main" {
+  name = "my-network"
+  location_id = data.timeweb_location.spb.id
+}
+
+resource "timeweb_subnet" "main" {
+  network_id = timeweb_network.main.id
+  cidr = "192.168.1.0/24"
+}
+
+# Security Group
+resource "timeweb_security_group" "main" {
+  name = "my-sg"
+  rules = [
+    {
+      type = "ingress"
+      port_from = 22
+      port_to = 22
+      proto = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    },
+    {
+      type = "ingress"
+      port_from = 80
+      port_to = 80
+      proto = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    },
+    {
+      type = "ingress"
+      port_from = 443
+      port_to = 443
+      proto = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    },
+    {
+      type = "egress"
+      port_from = 0
+      port_to = 65535
+      proto = "-1"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+  ]
+}
+
+# Servers
+resource "timeweb_server" "crm" {
+  name = "crm-server"
+  cpu = 2
+  ram = 2048
+  disk = 20
+  image_id = data.timeweb_image.ubuntu_22.id
+  location_id = data.timeweb_location.spb.id
+  has_ipv4_address = true
+  network_interfaces = [
+    {
+      network_id = timeweb_network.main.id
+      subnet_id = timeweb_subnet.main.id
+      public_ipv4_address = true
+    }
+  ]
+  ssh_keys = [timeweb_ssh_key.my_ssh_key.id]
+  security_groups = [timeweb_security_group.main.id]
+}
+
+resource "timeweb_server" "shop" {
+  name = "shop-server"
+  cpu = 2
+  ram = 2048
+  disk = 20
+  image_id = data.timeweb_image.ubuntu_22.id
+  location_id = data.timeweb_location.spb.id
+  has_ipv4_address = true
+  network_interfaces = [
+    {
+      network_id = timeweb_network.main.id
+      subnet_id = timeweb_subnet.main.id
+      public_ipv4_address = true
+    }
+  ]
+  ssh_keys = [timeweb_ssh_key.my_ssh_key.id]
+  security_groups = [timeweb_security_group.main.id]
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  value = timeweb_server.crm.public_ipv4_address
+}
+
+output "shop_server_public_ip" {
+  value = timeweb_server.shop.public_ipv4_address
+}

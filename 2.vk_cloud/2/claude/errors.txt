@@ -1,0 +1,14 @@
+
+Error: Unsupported argument
+
+  on main_1.tf line 59, in resource "vkcs_networking_subnet" "main":
+  59:   ip_version = 4
+
+An argument named "ip_version" is not expected here.
+
+Error: Unsupported argument
+
+  on main_5.tf line 59, in resource "vkcs_networking_subnet" "subnet":
+  59:   ip_version      = 4
+
+An argument named "ip_version" is not expected here.

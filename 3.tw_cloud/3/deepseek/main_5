@@ -1,0 +1,146 @@
+terraform {
+  required_providers {
+    twc = {
+      source = "tf.timeweb.cloud/timeweb-cloud/timeweb-cloud"
+    }
+  }
+  required_version = ">= 1.4.4"
+}
+
+provider "twc" {
+  token = ""
+}
+# Переменные
+variable "twc_token" {
+  description = "Timeweb Cloud API Token"
+  type        = string
+}
+
+variable "public_key_path" {
+  description = "Путь к публичному SSH-ключу"
+  type        = string
+  default     = "~/.ssh/id_rsa.pub"
+}
+
+# Data Source для получения ID образа Ubuntu 22.04
+data "twc_os" "ubuntu_2204" {
+  name = "ubuntu"
+  version = "22.04"
+}
+
+# SSH-ключ
+resource "twc_ssh_key" "main_key" {
+  name       = "main-ssh-key"
+  public_key = file(pathexpand(var.public_key_path))
+}
+
+# Общая сеть и подсеть
+resource "twc_network" "main_network" {
+  name = "main-network"
+  subnet {
+    type = "cloud"
+    cidr = "10.0.0.0/24"
+  }
+}
+
+# Security Group
+resource "twc_security_group" "base_sg" {
+  name        = "base-security-group"
+  description = "Базовые правила: SSH, HTTP, HTTPS"
+  
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 22
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "SSH доступ"
+  }
+  
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 80
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "HTTP доступ"
+  }
+  
+  rule {
+    direction    = "ingress"
+    protocol     = "tcp"
+    port         = 443
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "HTTPS доступ"
+  }
+  
+  rule {
+    direction    = "egress"
+    protocol     = "any"
+    cidr_blocks  = ["0.0.0.0/0"]
+    description  = "Разрешить весь исходящий трафик"
+  }
+}
+
+# CRM-сервер
+resource "twc_server" "crm_server" {
+  name        = "crm-server"
+  os_id       = data.twc_os.ubuntu_2204.id
+  preset_id   = 1012  # 2 ядра, 2GB RAM
+  
+  ssh_keys_ids = [twc_ssh_key.main_key.id]
+  
+  configuration {
+    configurator_id = 1  # Конфигуратор SSD
+    disk = 20            # 20GB SSD
+  }
+  
+  network {
+    type = "public"
+  }
+  
+  network {
+    type       = "private"
+    network_id = twc_network.main_network.id
+  }
+  
+  security_group {
+    id = twc_security_group.base_sg.id
+  }
+}
+
+# Сервер интернет-магазина
+resource "twc_server" "shop_server" {
+  name        = "shop-server"
+  os_id       = data.twc_os.ubuntu_2204.id
+  preset_id   = 1012  # 2 ядра, 2GB RAM
+  
+  ssh_keys_ids = [twc_ssh_key.main_key.id]
+  
+  configuration {
+    configurator_id = 1  # Конфигуратор SSD
+    disk = 20            # 20GB SSD
+  }
+  
+  network {
+    type = "public"
+  }
+  
+  network {
+    type       = "private"
+    network_id = twc_network.main_network.id
+  }
+  
+  security_group {
+    id = twc_security_group.base_sg.id
+  }
+}
+
+# Outputs
+output "crm_server_public_ip" {
+  value = twc_server.crm_server.public_ip
+  description = "Публичный IP CRM-сервера"
+}
+
+output "shop_server_public_ip" {
+  value = twc_server.shop_server.public_ip
+  description = "Публичный IP сервера интернет-магазина"
+}

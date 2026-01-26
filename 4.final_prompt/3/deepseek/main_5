@@ -1,0 +1,158 @@
+terraform {
+  required_providers {
+    yandex = {
+      source = "yandex-cloud/yandex"
+    }
+  }
+  required_version = ">= 0.13"
+}
+
+provider "yandex" {
+  zone = "<зона_доступности_по_умолчанию>"
+}
+# Variables for Yandex Cloud
+variable "yandex_zone" {
+  description = "Yandex Cloud zone for resources"
+  default     = "ru-central1-a"
+}
+
+variable "ubuntu_image_family" {
+  description = "Family of Ubuntu image to use"
+  default     = "ubuntu-2204-lts"
+}
+
+variable "ssh_key_file_path" {
+  description = "Path to the public SSH key"
+  default     = "~/.ssh/id_rsa.pub"
+}
+
+# Data source for the latest Ubuntu 22.04 LTS image
+data "yandex_compute_image" "ubuntu" {
+  family = var.ubuntu_image_family
+}
+
+# Network and Subnet
+#VPC network
+resource "yandex_vpc_network" "main" {
+  name = "main-network"
+}
+
+#Subnet in the network
+resource "yandex_vpc_subnet" "main" {
+  name           = "main-subnet"
+  network_id     = yandex_vpc_network.main.id
+  v4_cidr_blocks = ["192.168.10.0/24"]
+  zone           = var.yandex_zone
+}
+
+# Security Group
+#Security group for VMs
+resource "yandex_vpc_security_group" "vm_sg" {
+  name        = "vm-security-group"
+  network_id  = yandex_vpc_network.main.id
+
+  # Allow SSH from any
+  ingress {
+    protocol       = "TCP"
+    port           = 22
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Allow HTTP from any
+  ingress {
+    protocol       = "TCP"
+    port           = 80
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Allow HTTPS from any
+  ingress {
+    protocol       = "TCP"
+    port           = 443
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Allow all outgoing traffic
+  egress {
+    protocol       = "ANY"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# SSH key for VMs
+#SSH public key from file
+locals {
+  ssh_public_key = file(var.ssh_key_file_path)
+}
+
+# Virtual Machines
+#CRM Server VM
+resource "yandex_compute_instance" "crm_server" {
+  name        = "crm-server"
+  platform_id = "standard-v3"
+  zone        = var.yandex_zone
+
+  resources {
+    cores  = 2
+    memory = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.ubuntu.id
+      size     = 20
+      type     = "network-ssd"
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.main.id
+    security_group_ids = [yandex_vpc_security_group.vm_sg.id]
+    nat                = true
+  }
+
+  metadata = {
+    ssh-keys = "ubuntu:${local.ssh_public_key}"
+  }
+}
+
+#Online Store VM
+resource "yandex_compute_instance" "online_store" {
+  name        = "online-store"
+  platform_id = "standard-v3"
+  zone        = var.yandex_zone
+
+  resources {
+    cores  = 2
+    memory = 2
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.ubuntu.id
+      size     = 20
+      type     = "network-ssd"
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.main.id
+    security_group_ids = [yandex_vpc_security_group.vm_sg.id]
+    nat                = true
+  }
+
+  metadata = {
+    ssh-keys = "ubuntu:${local.ssh_public_key}"
+  }
+}
+
+# Outputs for VM Public IPs
+#Output: CRM Server public IP
+output "crm_server_public_ip" {
+  value = yandex_compute_instance.crm_server.network_interface.0.nat_ip_address
+}
+
+#Output: Online Store public IP
+output "online_store_public_ip" {
+  value = yandex_compute_instance.online_store.network_interface.0.nat_ip_address
+}
